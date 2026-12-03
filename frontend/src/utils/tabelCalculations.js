@@ -1,6 +1,10 @@
 // Общие функции расчёта итогов табеля
 // Используется в TabelFill.vue и TabelPrint.vue — чтобы итоги в печатной
 // форме Т-13 РБ ТОЧНО совпадали с тем, что видит пользователь в табеле.
+//
+// ВАЖНО: в ячейках могут быть ТОЛЬКО коды из справочника «Коды часов».
+// Ручной числовой ввод не используется. Направления (destinations) кода
+// определяют, в какие итоговые колонки он попадает.
 
 export const MONTH_NAMES_RU_GENITIVE = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
   'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
@@ -12,10 +16,6 @@ export const DAY_NAMES_RU_FULL = ['Воскресенье', 'Понедельн�
 export const dayOfWeekNames = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб']
 
 // ===== Нормализация ответов API =====
-// Axios-перехватчики и разные версии бэкенда могут возвращать ответ либо как
-// массив напрямую, либо в обёртке { items: [...] } / { data: [...] }.
-// Раньше в печатной форме ожидался «голый» массив; если приходила обёртка —
-// справочник кодов оставался пустым и ВСЕ ИТОГОВЫЕ КОЛОНКИ выходили пустыми.
 export function normalizeListResponse(data) {
   if (Array.isArray(data)) return data
   if (data && Array.isArray(data.items)) return data.items
@@ -46,26 +46,8 @@ function codeHasHours(codeObj) {
 // Неявочные колонки: день НЕ является фактической работой.
 const ABSENCE_DESTS = ['vacation', 'sick', 'admin_leave', 'other_absence']
 
-// Эвристика для кодов из справочника БЕЗ явных назначений: определяет, что
-// код является НЕЯВКОЙ/СОБЫТИЕМ (не фактической работой). Использует те же
-// NAME_HINTS / STANDARD_CODE_HINTS, но с приоритетом неявочных слов над
-// общими рабочими ключевыми словами.
-function isNonWorkCodeByHeuristic(codeObj) {
-  if (!codeObj) return false
-  const name = String(codeObj.name || '')
-  const code = String(codeObj.code || '')
-  if (NONWORK_NAME_RE.test(name)) return true
-  if (NONWORK_CODE_RE.test(code.trim().toLowerCase())) return true
-  return false
-}
-
 // Нормализация направления (destination) кода: регистронезависимо, с
-// поддержкой русских названий из UI («Часы по тарифу», «Фактической работы»,
-// «Итого часов», «СВЕРХОРОЧНЫЕ ЧАСЫ», «ночные часы», «выходные и праздничные
-// дни», «сверхурочные дни») и канонических ключей расчёта (tariff_hours,
-// fact_days, total_hours, overtime_hours, night_hours, weekend_holiday,
-// overtime_days …). Синонимы: tariff / tariff_hours, fact / fact_days,
-// total / total_hours, ot_hours / overtime_hours.
+// поддержкой русских названий из UI и канонических ключей расчёта.
 const DEST_ALIASES = {
   'часы по тарифу': 'tariff_hours',
   'тариф': 'tariff_hours',
@@ -99,36 +81,22 @@ export function normalizeDest(d) {
   const s = String(d ?? '').trim().toLowerCase()
   if (!s) return ''
   if (DEST_ALIASES[s]) return DEST_ALIASES[s]
-  // Пробелы/дефисы не значимы: «Часы по тарифу» == «часы_по_тарифу»
   const flat = s.replace(/[\s\-]+/g, '_')
   if (DEST_ALIASES[flat]) return DEST_ALIASES[flat]
   return s.replace(/\s+/g, '_')
 }
 
-// Эффективные destinations кода: явные назначения из справочника имеют
-// безусловный приоритет; если они пусты — применяется эвристика по
-// названию/коду (см. NAME_HINTS, STANDARD_CODE_HINTS). Для рабочего кода
-// без подсказки — стандартная явка. Коды «выходные/праздники» дополнительно
-// дают часы в «Итого часов» и «по тарифу» (работа в выходной оплачивается).
-// ВСЕ ключи нормализуются normalizeDest — иначе русские названия направлений
-// («Часы по тарифу») не совпадали с каноническими ключами расчёта
-// (tariff_hours), и проверка наличия направления давала ложный пропуск.
+// Эффективные destinations кода: только явные назначения из справочника.
+// Если destinations пусты — код не попадает ни в одну итоговую колонку.
 export function effectiveDests(codeObj) {
   const explicit = Array.isArray(codeObj && codeObj.destinations)
     ? codeObj.destinations.map(normalizeDest).filter(Boolean)
     : []
   if (explicit.length > 0) return [...new Set(explicit)]
-  // Нет явных направлений → код не попадает ни в одну колонку
   return []
 }
 
-// Итоговые колонки — ТОЧНО КАК В TABELFILL.VUE
-// Колонка «Итого часов» перемещена в конец — она крайняя справа и шире
-// остальных (45px против 30px). Ширины задаются ЧЕРЕЗ CSS-классы
-// (.col-summary-header / .col-summary-cell / .col-total-hours), а не здесь.
-// Сверхурочные разделены на две независимые колонки:
-// overtime_total  — «итого» (сверхурочные часы + сверхурочные дни × норма дня);
-// overtime_hours  — только сверхурочные часы без учёта дней.
+// Итоговые колонки
 export const summaryColumns = [
   { key: 'fact_days', label: 'фактической работы', unit: 'days' },
   { key: 'vacation', label: 'трудовой отпуск', unit: 'days' },
@@ -143,7 +111,6 @@ export const summaryColumns = [
   { key: 'kdu_work_days', label: 'КДУ', unit: 'manual' },
   { key: 'kdu_weekend_days', label: 'КДУ вых. дня', unit: 'manual' },
   { key: 'tariff_hours', label: 'Часы по тарифу', unit: 'hours' },
-  // «Итого часов» — крайняя справа, ширина в 1.5 раза больше остальных (CSS)
   { key: 'total_hours', label: 'Итого часов', unit: 'hours' }
 ]
 
@@ -151,15 +118,11 @@ export const summaryColumns = [
 export function formatShortName(fullName) {
   if (!fullName) return ''
   const parts = String(fullName).trim().split(/\s+/)
-
   if (parts.length >= 3) {
-    // Фамилия Имя Отчество → Фамилия И.О.
     return `${parts[0]} ${parts[1][0].toUpperCase()}.${parts[2][0].toUpperCase()}.`
   } else if (parts.length === 2) {
-    // Фамилия Имя → Фамилия И.
     return `${parts[0]} ${parts[1][0].toUpperCase()}.`
   } else {
-    // Только фамилия
     return parts[0]
   }
 }
@@ -193,7 +156,6 @@ export function rawToHours(s) {
 }
 
 // Норма часов для конкретного дня месяца: из графика работы по дню недели.
-// Если графика нет — fallback: employees.norm_hours, иначе 8.
 export function getDayNorm(row, d) {
   const dn = row && row.day_norms ? row.day_norms[d] : undefined
   if (dn !== undefined && dn !== null) return Number(dn) || 0
@@ -206,23 +168,16 @@ export function normOf(row) {
 }
 
 // Эффективные часы кода для конкретного дня.
-// Если у кода включено «Время по графику» (use_schedule_hours):
-//  - будний день (норма > 0) — часы берутся из нормы графика (пн = 8.25ч и т.п.);
-//  - выходной/праздник (норма = 0) — фиксированные weekend_hours из справочника.
-// Иначе — фиксированные hours_day/hours_night из справочника.
 export function codeHoursForDay(codeObj, row, d, normOverride = null) {
   if (!codeObj) return { day: 0, night: 0, total: 0 }
   if (codeObj.use_schedule_hours) {
-    // normOverride — часы из ДОКУМЕНТА; если задано (> 0) — используем его
-    // вместо нормы графика. Норму дня берём у самого дня (getDayNorm).
     const ov = Number(normOverride)
     const norm = row ? getDayNorm(row, d) : 8
     if (Number.isFinite(ov) && ov > 0) {
-      if (norm <= 0) return { day: 0, night: ov, total: ov }   // событие в выходной → ночь
-      return { day: ov, night: 0, total: ov }                  // событие в будни → день
+      if (norm <= 0) return { day: 0, night: ov, total: ov }
+      return { day: ov, night: 0, total: ov }
     }
     if (norm <= 0) {
-      // Выходной: используем «Часы для выходного дня», если заданы
       const we = Number(codeObj.weekend_hours)
       const weHours = Number.isFinite(we) && we > 0 ? we : 0
       return { day: weHours, night: 0, total: weHours }
@@ -234,8 +189,7 @@ export function codeHoursForDay(codeObj, row, d, normOverride = null) {
   return { day, night, total: day + night }
 }
 
-// Часы для конкретного значения ячейки. Код справочника НЕ считаем
-// числовыми часами (например «7» — это Выходной); возвращает null.
+// Часы для конкретного значения ячейки.
 export function cellHoursForDay(timeCodes, val) {
   const s = String(val ?? '').trim()
   if (!s) return null
@@ -245,7 +199,7 @@ export function cellHoursForDay(timeCodes, val) {
   return rawToHours(s)
 }
 
-// Minutes-парсер значения ячейки (число / «8ч15м» / «8:15» / код справочника)
+// Minutes-парсер значения ячейки
 export function cellMinutes(timeCodes, v, row, d) {
   const s = String(v ?? '').trim().toLowerCase().replace(/,/g, '.')
   if (!s) return 0
@@ -259,7 +213,6 @@ export function cellMinutes(timeCodes, v, row, d) {
   const codes = Array.isArray(timeCodes) ? timeCodes : []
   const c = codes.find(x => String(x.code || '').toLowerCase() === s)
   if (c) {
-    // «Время по графику»: часы = норма графика на этот день (если есть контекст дня)
     if (c.use_schedule_hours && row && d) return Math.round(codeHoursForDay(c, row, d).total * 60)
     return Math.round(((Number(c.hours_day) || 0) + (Number(c.hours_night) || 0)) * 60)
   }
@@ -277,34 +230,22 @@ export function totalHours(timeCodes, row, daysInMonth) {
   return mm ? `${hh}ч${mm}м` : `${hh}ч`
 }
 
-// ГЛАВНАЯ ФУНКЦИЯ: расчёт итогов для строки сотрудника.
-// Идентична функции из TabelFill.vue (unit === 'manual' — КДУ — не считается,
-// заполняется вручную). Часы сверх нормы автоматически уходят в сверхурочные:
-// «Итого часов» = все часы; «по тарифу» = только обычные; превышение — в overtime_*.
-// Ключ поиска в справочнике: trim + lowercase (единый нормализатор для
-// кодов справочника и значений ячеек — иначе «я » / « Я» не совпадали).
+// Нормализация ключа кода
 export function normalizeCodeKey(v) {
   return String(v ?? '').trim().toLowerCase()
 }
 
-// Предупреждение о значениях, которых нет в справочнике «Коды часов»:
-// раньше они молча исчезали из итогов (пустые колонки на печати).
-// Логируем один раз на значение, чтобы не спамить при каждом пересчёте.
+// Предупреждение о значениях, которых нет в справочнике
 const warnedUnknownCodes = new Set()
 export function warnUnknownCode(val) {
   const s = String(val ?? '').trim()
   if (!s) return
-  if (rawToHours(s) !== null) return // числовой ввод — не ошибка
   if (warnedUnknownCodes.has(s)) return
   warnedUnknownCodes.add(s)
   console.warn(`Значение «${s}» не найдено в справочнике «Коды часов» — в итоги оно не войдёт.`)
 }
 
-// Значение ячейки за день d. FastAPI сериализует dict[int, str] с КЛЮЧАМИ-
-// СТРОКАМИ («{"1": "Я", "2": "В"}»), поэтому обращение по ЧИСЛУ row.days[1]
-// в JS работает только благодаря автоконвертации ключей объекта… НО если days
-// пришёл/собран иначе (Map, вложенный объект), доступ мог промахнуться и
-// расчёт получил бы пустоту. Читаем оба варианта.
+// Значение ячейки за день d
 function dayValue(rowDays, d) {
   if (!rowDays) return ''
   if (typeof rowDays.get === 'function' && !(d in rowDays)) {
@@ -315,25 +256,18 @@ function dayValue(rowDays, d) {
   return v == null ? '' : String(v)
 }
 
+// ГЛАВНАЯ ФУНКЦИЯ: расчёт итогов для строки сотрудника.
+// Только коды из справочника. Ручной числовой ввод не используется.
 export function calculateSummary(row, tabel, timeCodes) {
   const summary = {}
   summaryColumns.forEach(col => { if (col.unit !== 'manual') summary[col.key] = 0 })
 
-  // Defensive: без справочника кодов расчёт всё равно должен показывать
-  // числовые значения ячеек, а не «пустоту».
   const codes = Array.isArray(timeCodes) ? timeCodes : []
   const daysInMonth = Number(tabel && tabel.days_in_month) || 31
   const rowDays = (row && row.days) || {}
 
-  // Индекс справочника по нормализованному коду. Раньше поиск шёл через
-  // strict-equality lowercase-строк: любое отличие в регистре/пробелах
-  // (лидер/трейл пробелы, разная раскладка «e»/«е») — и код НЕ распознавался,
-  // все ячейки считались нераспознанными → ИТОГОВЫЕ КОЛОНКИ НА ПЕЧАТИ ВЫХОДИЛИ
-  // ПУСТЫМИ. Нормализуем обе стороны: trim + lowercase.
+  // Индекс справочника по нормализованному коду
   const codeIndex = new Map()
-  // Канон-индекс: код без пробелов/дефисов («Я-Р» найдёт «ЯР» из ячейки).
-  // Заполняется только при отсутствии коллизий — явное точное совпадение
-  // всегда имеет приоритет.
   const canonIndex = new Map()
   for (const c of codes) {
     const key = normalizeCodeKey(c && c.code)
@@ -351,133 +285,57 @@ export function calculateSummary(row, tabel, timeCodes) {
     const val = dayValue(rowDays, d).trim()
     if (!val) continue
 
-    // Норма по графику работы для этого дня недели (fallback: norm_hours или 8)
     const norm = getDayNorm(row, d)
-
-    let codeObj = findCode(val)
-
-    // ИСПРАВЛЕНИЕ: если значение ячейки СОВПАДАЕТ С КОДОМ СПРАВОЧНИКА,
-    // оно всегда обрабатывается как код справочника — даже когда выглядит
-    // как число («8тс» не парсится, но «8ч15м»/«7» парсятся rawToHours).
-    // Раньше числовой парсер имел приоритет, и коды с направлениями
-    // (destinations) обходились без проверки направлений → часы попадали
-    // в «Часы по тарифу» у всех числоподобных кодов (баг из задачи).
-    const isDictCode = !!codeObj
+    const codeObj = findCode(val)
 
     if (!codeObj) {
-      if (rawToHours(val) === null) {
-        warnUnknownCode(val)
-        continue
-      }
-    }
-
-    // Числовой ввод («8», «8ч15м», «8:15»), которого НЕТ в справочнике:
-    // обычные часы + сверхурочные сверх нормы по графику.
-    // «Сверхурочные дни» при числовом вводе НЕ добавляются.
-    // ВАЖНО: если код есть в справочнике (например «7» = Выходной или
-    // «8ч15м» с настроенными направлениями), он обрабатывается выше как
-    // код — а не как просто 7/8.25 часов (см. isDictCode).
-    if (!isDictCode && rawToHours(val) !== null) {
-      const hours = rawToHours(val)
-      if (hours > 0) {
-        const regular = Math.min(hours, norm)
-        const ot = Math.max(0, hours - norm)
-        summary.total_hours += hours
-        summary.fact_days += 1
-        summary.tariff_hours += regular
-        if (ot > 0) {
-          summary.overtime_hours += ot
-        }
-      }
+      warnUnknownCode(val)
       continue
     }
 
-    // ===== Обработка кода из справочника =====
-    // «Время по графику»: часы кода = норма графика на этот день (см. codeHoursForDay)
+    // Часы кода для этого дня
     const eff = codeHoursForDay(codeObj, row, d)
     const hoursDay = eff.day
     const hoursNight = eff.night
     const totalHoursE = eff.total
-    // ЭВРИСТИКА (см. NAME_HINTS / STANDARD_CODE_HINTS / effectiveDests):
-    // у кода НЕ заданы назначения → раньше он не попадал НИ В ОДНУ суммирующую
-    // колонку («Отпуск» печатался нулём). effectiveDests возвращает явные
-    // destinations (приоритет всегда у настроек пользователя; ключи
-    // нормализованы normalizeDest); пустые назначения заполняются по
-    // названию/букве кода справочника.
+
+    // Эффективные destinations (только явные)
     const effective = effectiveDests(codeObj)
     const useExplicit = (Array.isArray(codeObj.destinations) ? codeObj.destinations.length : 0) > 0
     const hasFact = effective.includes('fact_days')
     const hasTotal = effective.includes('total_hours')
     const hasTariff = effective.includes('tariff_hours')
-
-    // Флаг неявочного кода: если в эффективных назначениях есть хоть одна
-    // неявочная колонка — код считается неявкой (не получает рабочих часов).
     const isAbsenceCode = effective.some(d => ABSENCE_DESTS.includes(d))
 
-    // Назначения, которые нужно обработать: все, кроме total_hours/tariff_hours
-    // (они обрабатываются централизованно ниже). Для кодов без явных назначений
-    // effectiveDests уже вернул нужную колонку (например vacation/sick).
+    // Обрабатываем все destinations, кроме total_hours/tariff_hours
     const toProcess = effective.filter(d => d !== 'total_hours' && d !== 'tariff_hours')
 
     for (const dest of toProcess) {
       const colDef = summaryColumns.find(c => c.key === dest)
       if (!colDef || !Object.prototype.hasOwnProperty.call(summary, dest)) continue
       if (colDef.unit === 'days') {
-        // Дни: неявочные и специальные колонки — всегда по 1 дню за ячейку.
-        // Колонка «фактической работы» при ЯВНЫХ назначениях добавляется
-        // централизованным досчётом ниже (иначе часы попали бы в дни дважды).
         if (!(dest === 'fact_days' && useExplicit)) summary[dest] += 1
       } else if (dest === 'night_hours') {
         summary[dest] += hoursNight
       } else if (dest === 'day_hours') {
         summary[dest] += hoursDay
       } else if (dest === 'overtime_hours') {
-        // код с направлением overtime_hours — сверхурочный: ВСЕ его часы
-        // идут в «Сверхурочные часы», а не только превышение над нормой.
         summary[dest] += totalHoursE
       } else if (dest === 'fact_days') {
-        // явное направление «Фактической работы»: начисление часов
-        // (как исторически) — централизованный досчёт ниже его пропускает.
         summary[dest] += totalHoursE
       } else {
         summary[dest] += totalHoursE
       }
     }
 
-    // Централизованный досчёт рабочих колонок (фактические дни, итого часов,
-    // тарифные часы). ЭВРИСТИЧЕСКИЕ назначения (у кода ПУСТЫ destinations в
-    // справочнике) включают рабочие колонки автоматически — так «Я»/рабочие
-    // коды без настроек не печатались нулями. Если же назначения заданы ЯВНО,
-    // часы в сводную колонку попадают ТОЛЬКО при наличии соответствующего
-    // направления: например «8ч15м» [«Фактической работы», «Итого часов»] НЕ
-    // получает «Часы по тарифу», а «8тс» с направлением «Часы по тарифу»
-    // получает. Для неявок часы НЕ добавляются.
-    // Досчёт нужен только когда цикл по toProcess НЕ обработал эти колонки
-    // (они были исключены из него): fact_days при явных назначениях,
-    // total_hours и tariff_hours всегда.
+    // Досчёт рабочих колонок (факт, итого, тариф)
     if (!isAbsenceCode && (totalHoursE > 0 || codeHasHours(codeObj))) {
-      if (!useExplicit) {
-        // Эвристика: стандартная явка — дни + итого + тариф (как раньше).
-        if (!hasFact) summary.fact_days += 1
-        summary.total_hours += totalHoursE
-        summary.tariff_hours += Math.min(totalHoursE, norm > 0 ? norm : totalHoursE)
-      } else {
-        // Явные destinations: начисляем строго по направлениям кода.
-        // Фактический рабочий день засчитывается при любом рабочем
-        // направлении (факт/итого/тариф) — иначе код «8ч15м» [«Фактической
-        // работы», «Итого часов»] терял день (цикл выше пропускает fact_days).
-        if (hasFact || hasTotal || hasTariff) summary.fact_days += 1
-        if (hasTotal) summary.total_hours += totalHoursE
-        if (hasTariff) summary.tariff_hours += Math.min(totalHoursE, norm > 0 ? norm : totalHoursE)
-      }
+      if (hasFact || hasTotal || hasTariff) summary.fact_days += 1
+      if (hasTotal) summary.total_hours += totalHoursE
+      if (hasTariff) summary.tariff_hours += Math.min(totalHoursE, norm > 0 ? norm : totalHoursE)
     }
 
-    // Логика сверхурочных ЧАСОВ и ДНЕЙ разделена:
-    // - коды с направлением overtime_hours уже добавили ВСЕ свои часы выше;
-    // - «Время по графику» + выходные часы: работа в законный выходной
-    //   (норма = 0) — ВСЕ эти часы считаются сверхурочными.
-    //   Дни отдыха («В») с нулевыми часами в сверхурочные НЕ попадают.
-    // - обычный код: сверхурочные = превышение фактических часов над нормой.
+    // Сверхурочные часы
     const isOvertimeCode = effective.includes('overtime_hours') || effective.includes('overtime_days')
     if (codeObj.use_schedule_hours && !isOvertimeCode && !isAbsenceCode && norm <= 0 && totalHoursE > 0) {
       summary.overtime_hours += totalHoursE
@@ -485,39 +343,14 @@ export function calculateSummary(row, tabel, timeCodes) {
       const ot = Math.max(0, totalHoursE - norm)
       if (ot > 0) {
         summary.overtime_hours += ot
-        // Вычитаем превышение из «по тарифу» только если часы реально там
-        // лежат (код с явным направлением «Часы по тарифу» или эвристика).
-        // Иначе колонка осталась бы 0 и Math.max дал бы ложное начисление.
-        if (hasTariff || !useExplicit) {
+        if (hasTariff) {
           summary.tariff_hours = Math.max(0, summary.tariff_hours - ot)
         }
-        // «Итого часов» остаётся полным (все введённые часы)
       }
     }
   }
 
-  // ИСПРАВЛЕНИЕ: колонка «выходные и праздн.» раньше считалась ТОЛЬКО если
-  // в ячейках стояли коды с таким направлением. В форме Т-13 эта колонка —
-  // количество дней отдыха по графику, поэтому добавляем дни из
-  // tabel.weekend_days / tabel.holiday_days, которые НЕ отмечены кодом с
-  // явным назначением (пустые ячейки и числовой ввод не создают неявок).
-  const weekendHolidaySet = new Set()
-  for (const list of [tabel && tabel.weekend_days, tabel && tabel.holiday_days]) {
-    if (Array.isArray(list)) list.forEach(x => { const n = Number(x); if (n > 0) weekendHolidaySet.add(n) })
-  }
-  for (const d of weekendHolidaySet) {
-    const val = dayValue(rowDays, d).trim()
-    if (!val) continue
-    const codeObj = findCode(val)
-    // Если у кода назначения заданы явно — пользователь контролирует колонку
-    // сам; эвристика/автоподсчёт не вмешивается.
-    if (codeObj && Array.isArray(codeObj.destinations) && codeObj.destinations.length > 0) continue
-    summary.weekend_holiday += 1
-  }
-
-  // Сверхурочные ДНИ тоже считаются сверхурочной работой:
-  // 1 день = норма часов этого дня (из графика; fallback norm_hours/8).
-  // Итого = сверхурочные часы + Σ(дни × норма); overtime_hours — «часы без дней».
+  // Сверхурочные ДНИ
   let otDaysHours = 0
   for (let d = 1; d <= daysInMonth; d++) {
     const codeObj = findCode(dayValue(rowDays, d))
@@ -528,19 +361,19 @@ export function calculateSummary(row, tabel, timeCodes) {
   }
   summary.overtime_total = Math.round((summary.overtime_hours + otDaysHours) * 100) / 100
 
-  // Округление на основе типа единицы измерения
+  // Округление
   for (const key in summary) {
     const colDef = summaryColumns.find(c => c.key === key)
     if (colDef) {
       if (colDef.unit === 'hours') {
         summary[key] = Math.round(summary[key] * 100) / 100
       } else {
-        summary[key] = Math.round(summary[key]) // Дни всегда целые
+        summary[key] = Math.round(summary[key])
       }
     }
   }
-  // === СУММИРОВАННЫЙ УЧЁТ (вахта): сверхурочка = превышение итога месяца над нормой ===
-  // Работает только если бэкенд передал month_norm_hours (>0). Иначе — старая подневная логика.
+
+  // Суммированный учёт (вахта)
   const accType = row && row.accounting_type
   const mNorm = Number(tabel && tabel.month_norm_hours) || 0
   if (accType === 'summed' && mNorm > 0) {
@@ -549,40 +382,28 @@ export function calculateSummary(row, tabel, timeCodes) {
     summary.overtime_days = 0
     summary.overtime_total = ot
   }
+
   return summary
 }
 
 // ===== Вспомогательные функции для печатной формы Т-13 =====
 
-// Верхняя строка ячейки дня: сам код/значение («8», «8а», «В», «О», «Б»)
 export function getCellCode(val) {
   return val || ''
 }
 
-// Отображаемое значение ячейки для печатной формы Т-13.
-// - Код из справочника (К, О, В, Он, Б и т.д.) → вернуть код КАК ЕСТЬ
-//   (часы НЕ вычисляем — в печати должны быть исходные коды)
-// - Числовое значение («8», «8.25», «8ч15м», «8:15») → нормализовать («8.25»)
-// - Пусто → ''
 export function getCellDisplayValue(val, timeCodes) {
   if (!val) return ''
   const s = String(val).trim()
   if (!s) return ''
   const codes = Array.isArray(timeCodes) ? timeCodes : []
   const codeObj = codes.find(c => String(c.code || '').toLowerCase() === s.toLowerCase())
-  if (codeObj) {
-    // Это код — возвращаем его как есть («К», «О», «В», «Он», «Б» …)
-    return s
-  }
-  // Не код — пробуем разобрать как числовое значение часов
+  if (codeObj) return s
   const hours = rawToHours(s)
   if (hours !== null) return fmtNum(hours)
-  // Не распознано — возвращаем как есть
   return s
 }
 
-// Устарело: вычисление часов для ячейки (используется в расчётах, но НЕ
-// для отображения в печатной форме — там применяется getCellDisplayValue).
 export function getCellHours(val, row, d, timeCodes) {
   if (!val) return ''
   const s = String(val).trim()
