@@ -789,14 +789,18 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
-
-    <!-- ══════ Подвал табеля — блок согласования ══════ -->
+    <TabelComment
+      :tabel-id="Number(route.params.id)"
+      :initial-comment="tabel?.comment || ''"
+      @saved="(val) => { if (tabel) tabel.comment = val }"
+    />
     <v-card class="mt-4 pa-4" variant="outlined">
+    <!-- ══════ Подвал табеля — блок согласования ══════ -->
       <v-card-title class="text-h6 px-0 pt-0">Согласование табеля</v-card-title>
       <v-card-text class="px-0 pb-0">
         <v-row>
           <!-- Создатель табеля -->
-          <v-col cols="12" md="4">
+          <v-col cols="6" md="3">
             <div class="approval-block">
               <div class="approval-label">Табель подготовил(а):</div>
               <div class="approval-value">
@@ -810,7 +814,7 @@
           </v-col>
 
           <!-- Начальник отдела кадров -->
-          <v-col cols="12" md="4">
+          <v-col cols="6" md="3">
             <div class="approval-block" :class="{ approved: tabel.hr_approved }">
               <div class="approval-label">Начальник отдела кадров:</div>
               <div class="approval-value">
@@ -841,7 +845,7 @@
           </v-col>
 
           <!-- Специалист СБ -->
-          <v-col cols="12" md="4">
+          <v-col cols="6" md="3">
             <div class="approval-block" :class="{ approved: tabel.security_approved }">
               <div class="approval-label">Специалист службы безопасности:</div>
               <div class="approval-value">
@@ -900,6 +904,7 @@ import { buildCodeColorMap, cellColor } from '../utils/tabelCalculations'
 import CustomEditButton from '../components/CustomEditButton.vue'
 import CustomDeleteButton from '../components/CustomDeleteButton.vue'
 import PrintSettingsDialog from '../components/PrintSettingsDialog.vue'
+import TabelComment from '../components/TabelComment.vue'
 import { auth } from '../auth'
 import {
   summaryColumns, calculateSummary as calcSummaryShared, formatHours, fmtNum,

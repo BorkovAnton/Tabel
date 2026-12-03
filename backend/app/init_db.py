@@ -78,6 +78,7 @@ MIGRATIONS = [
     # Тип учёта рабочего времени в графике: 'daily' | 'summed' (суммированный, вахта)
     ("work_schedules", "accounting_type", "VARCHAR(20) DEFAULT 'daily'"),
     ("time_codes", "color", "VARCHAR(7)"),
+    ("tabels", "comment", "TEXT"),
 ]
 
 # ✅ Новые права: автоматически проставляем can_view_all_documents=True

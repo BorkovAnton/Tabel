@@ -19,6 +19,7 @@ class Tabel(Base):
     department_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("departments.id"), nullable=True)
     responsible_user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    comment: Mapped[str | None] = mapped_column(Text)
 
     # ─── Согласование табеля (workflow: draft -> hr_approved -> fully_approved) ───
     # Создатель табеля (кто его завёл). Для старых табелей может быть NULL —
@@ -103,8 +104,6 @@ class TabelEntry(Base):
     day_29: Mapped[str | None] = mapped_column(String(8))
     day_30: Mapped[str | None] = mapped_column(String(8))
     day_31: Mapped[str | None] = mapped_column(String(8))
-
-    comment: Mapped[str | None] = mapped_column(Text)
 
     # Ручные итоговые колонки «КДУ» (заполняются пользователем, 0..5, точность до сотых)
     kdu_work_days: Mapped[float | None] = mapped_column(Numeric(4, 2))

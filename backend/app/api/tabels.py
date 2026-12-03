@@ -63,6 +63,7 @@ class TabelOut(BaseModel):
     month: int
     department_id: Optional[int] = None
     department_name: Optional[str] = None
+    comment: Optional[str] = None
     responsible_user_id: int
     responsible_user_name: Optional[str] = None
     employees_count: int = 0
@@ -195,6 +196,7 @@ class TabelDetailOut(BaseModel):
     month_norm_hours: float = 0.0  # Месячная норма часов по производственному календарю (для суммированного учёта)
     department_id: Optional[int] = None
     department_name: Optional[str] = None
+    comment: Optional[str] = None
     responsible_user_id: int
     responsible_user_name: Optional[str] = None
     entries: List[EntryRow]
@@ -475,6 +477,7 @@ def list_tabels(
             month=t.month,
             department_id=t.department_id,
             department_name=t.department.name if t.department else None,
+            comment=t.comment,
             responsible_user_id=t.responsible_user_id,
             responsible_user_name=t.responsible_user.full_name or t.responsible_user.username if t.responsible_user else None,
             employees_count=db.query(TabelEntry).filter(TabelEntry.tabel_id == t.id).count(),
@@ -729,6 +732,7 @@ def get_tabel(tabel_id: int, db: Session = Depends(get_db), user: User = Depends
         month_norm_hours=month_norm_hours_val,
         department_id=tabel.department_id,
         department_name=tabel.department.name if tabel.department else None,
+        comment=tabel.comment,
         responsible_user_id=tabel.responsible_user_id,
         responsible_user_name=tabel.responsible_user.full_name or tabel.responsible_user.username if tabel.responsible_user else None,
         entries=entries,
@@ -1077,3 +1081,19 @@ def fill_tabel_by_documents(
         "filled_count": updated_cells_count,
         "message": f"Успешно заполнено {updated_cells_count} ячеек на основании документов."
     }
+class CommentUpdate(BaseModel):
+    comment: Optional[str] = None
+
+@router.put("/{tabel_id}/comment")
+def update_tabel_comment(
+    tabel_id: int,
+    payload: CommentUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    """Обновить комментарий к табелю (автосохранение)."""
+    tabel = _get_tabel_or_404(tabel_id, db)
+    _check_write_access(tabel, user, db)
+    tabel.comment = payload.comment
+    db.commit()
+    return {"ok": True, "comment": tabel.comment}
