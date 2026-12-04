@@ -1930,13 +1930,10 @@ function parseKduKey(key) {
 
 function onKduInput(row, field, event) {
   const raw = event.target.value
-  const clamped = clampKdu(raw)
-  row[field] = clamped
-  // мгновенная автокоррекция значений вне диапазона (6 → 5)
-  if (clamped !== null && String(clamped) !== raw.replace(',', '.')) {
-    event.target.value = clamped
-  }
-  markKduDirty(row, field, clamped)
+  // НЕ округляем при вводе — пользователь может вводить "1.0"
+  // Сохраняем сырое значение, обрезаем только при blur
+  row[field] = raw
+  markKduDirty(row, field, raw)
 }
 
 function onKduBlur(row, field) {
