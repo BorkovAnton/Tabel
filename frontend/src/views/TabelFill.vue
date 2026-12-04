@@ -1869,8 +1869,33 @@ function pluralCells(n) {
 // в печати ТОЧНО совпадали с табелем заполнения. Здесь остаются только
 // тонкие обёртки, подставляющие реактивные tabel/timeCodes.
 
+// Кэш итогов: ключ = employee_id + хэш дней
+const summaryCache = new Map()
+
+function daysHash(row) {
+  // Быстрый хэш: JSON строка дней
+  return JSON.stringify(row.days)
+}
+
 function calculateSummary(row) {
-  return calcSummaryShared(row, tabel.value, timeCodes.value)
+  const key = `${row.employee_id}:${daysHash(row)}`
+  if (summaryCache.has(key)) return summaryCache.get(key)
+  
+  const result = calcSummaryShared(row, tabel.value, timeCodes.value)
+  summaryCache.set(key, result)
+  
+  // Ограничиваем размер кэша (макс 100 записей)
+  if (summaryCache.size > 100) {
+    const firstKey = summaryCache.keys().next().value
+    summaryCache.delete(firstKey)
+  }
+  
+  return result
+}
+
+// Очистка кэша при сохранении
+function clearSummaryCache() {
+  summaryCache.clear()
 }
 
 // Часы для конкретного значения ячейки (код справочника -> null)
@@ -1965,6 +1990,7 @@ async function loadTabel() {
       if (!e.day_auto_codes) e.day_auto_codes = {}
     })
     tabel.value = data
+    clearSummaryCache()
     dirty.value = {}
     dirtyKdu.value = {}
     cellErrors.value = {}
@@ -2083,6 +2109,8 @@ async function save(showMsg = true) {
       messageType.value = 'error'
       return false
     }
+    // Очищаем кэш итогов после успешного сохранения
+    clearSummaryCache()
     if (showMsg) {
       message.value = 'Сохранено'
       messageType.value = 'success'
@@ -2122,6 +2150,7 @@ async function loadCodes() {
   try {
     const { data } = await api.get('/time-codes/')
     timeCodes.value = Array.isArray(data) ? data : []
+    clearSummaryCache()
   } catch (e) {
     console.error('Не удалось загрузить справочник кодов часов', e)
   }
