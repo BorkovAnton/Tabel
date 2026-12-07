@@ -128,51 +128,53 @@
                   readonly
                   @click.stop="openCellPicker(row.employee_id, d, $event)"
                 />
-                <v-menu
-                  :model-value="openCell === row.employee_id + '_' + d"
-                  :positioned="true"
-                  :style="{ left: menuX + 'px', top: menuY + 'px' }"
-                  :scrim="false"
-                  :hide-scroll="false"
-                  :min-width="260"
-                  content-class="cell-menu"
-                  max-height="320"
-                  @update:model-value="(v) => { if (!v) openCell = null }"
-                >
-                  <div style="width: 300px;">
-                    <v-text-field
-                      ref="cellSearchRef"
-                      v-model="cellQuery"
-                      density="compact"
-                      variant="solo-filled"
-                      flat-end
-                      hide-details
-                      clearable
-                      placeholder="Поиск (напр. 8)"
-                      prepend-inner-icon="mdi-magnify"
-                      autofocus
-                      class="pa-1"
-                    />
-                    <v-list density="compact" max-height="260" class="overflow-y-auto">
-                      <v-list-item
-                        value="__clear__"
-                        class="code-menu-clear"
-                        prepend-icon="mdi-close-circle-outline"
-                        title="Очистить ячейку"
-                        @click.stop="clearCell(row.employee_id, d)"
+                <template v-if="openCell === row.employee_id + '_' + d">
+                  <v-menu
+                    :model-value="true"
+                    :positioned="true"
+                    :style="{ left: menuX + 'px', top: menuY + 'px' }"
+                    :scrim="false"
+                    :hide-scroll="false"
+                    :min-width="260"
+                    content-class="cell-menu"
+                    max-height="320"
+                    @update:model-value="(v) => { if (!v) openCell = null }"
+                  >
+                    <div style="width: 300px;">
+                      <v-text-field
+                        ref="cellSearchRef"
+                        v-model="cellQuery"
+                        density="compact"
+                        variant="solo-filled"
+                        flat-end
+                        hide-details
+                        clearable
+                        placeholder="Поиск (напр. 8)"
+                        prepend-inner-icon="mdi-magnify"
+                        autofocus
+                        class="pa-1"
                       />
-                      <v-divider />
-                      <v-list-item
-                        v-for="it in filteredCellItems"
-                        :key="it.value"
-                        :title="it.title"
-                        prepend-icon="mdi-check"
-                        @click.stop="pickCellValue(row.employee_id, d, it.value)"
-                      />
-                      <v-list-item v-if="!filteredCellItems.length" title="Ничего не найдено" disabled />
-                    </v-list>
-                  </div>
-                </v-menu>
+                      <v-list density="compact" max-height="260" class="overflow-y-auto">
+                        <v-list-item
+                          value="__clear__"
+                          class="code-menu-clear"
+                          prepend-icon="mdi-close-circle-outline"
+                          title="Очистить ячейку"
+                          @click.stop="clearCell(row.employee_id, d)"
+                        />
+                        <v-divider />
+                        <v-list-item
+                          v-for="it in filteredCellItems"
+                          :key="it.value"
+                          :title="it.title"
+                          prepend-icon="mdi-check"
+                          @click.stop="pickCellValue(row.employee_id, d, it.value)"
+                        />
+                        <v-list-item v-if="!filteredCellItems.length" title="Ничего не найдено" disabled />
+                      </v-list>
+                    </div>
+                  </v-menu>
+                </template>
               </div>
             </td>
             <!-- ЗНАЧЕНИЯ ИТОГОВЫХ КОЛОНОК -->
