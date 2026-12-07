@@ -66,3 +66,9 @@ table {
     print-color-adjust: exact !important;
   }
 }
+
+/* frontend/src/assets/main.css или в <style> App.vue */
+* {
+  transition: none !important;
+  animation: none !important;
+}

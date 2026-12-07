@@ -120,51 +120,14 @@
                 :class="{ 'cell-weekend': isWeekend(d), 'cell-holiday': isHoliday(d) }"
                 :style="{ backgroundColor: cellColor(codeColorMap, row.days[d]) }">
               <div class="cell-wrap" :class="{ 'is-open': openCell === row.employee_id + '_' + d }">
-                <v-tooltip location="bottom" :max-width="220" :disabled="!row.days[d]">
-                  <template #activator="{ props: tooltipProps }">
-                    <input
-                      class="cell-input cell-tip-area"
-                      :class="{ 'is-code': isCodeText(row.days[d]), 'is-error-cell': hasError(row.employee_id, d), 'is-overtime-cell': isOvertimeCell(row, row.days[d], d) }"
-                      :value="row.days[d] || ''"
-                      readonly
-                      tabindex="-1"
-                      v-bind="tooltipProps"
-                      @click.stop="openCellPicker(row.employee_id, d, $event)"
-                    />
-                  </template>
-                  <!-- Подсказка с деталями ячейки: код из справочника / числовые часы -->
-                  <div v-if="cellTipData(row.days[d], row, d)" class="day-tooltip">
-                    <div class="font-weight-bold mb-1">{{ tooltipDateLabel(d) }}</div>
-                    <template v-if="cellTipData(row.days[d], row, d).kind === 'code'">
-                      <div><v-icon size="x-small" icon="mdi-tag-text-outline" class="mr-1" />Код: {{ cellTipData(row.days[d], row, d).code }}</div>
-                      <div><v-icon size="x-small" icon="mdi-information-outline" class="mr-1" />{{ cellTipData(row.days[d], row, d).name }}</div>
-                      <v-divider class="tooltip-divider my-1"></v-divider>
-                      <div><v-icon size="x-small" icon="mdi-weather-sunny" class="mr-1" />День: {{ fmtNum(cellTipData(row.days[d], row, d).day) }}</div>
-                      <div><v-icon size="x-small" icon="mdi-weather-night" class="mr-1" />Ночь: {{ fmtNum(cellTipData(row.days[d], row, d).night) }}</div>
-                      <div class="font-weight-bold"><v-icon size="x-small" icon="mdi-check-circle-outline" class="mr-1" />Итого часов: {{ fmtNum(cellTipData(row.days[d], row, d).total) }}</div>
-                      <div v-if="cellTipData(row.days[d], row, d).schedNote" class="text-caption text-grey-darken-1">
-                        <v-icon size="x-small" icon="mdi-information-outline" class="mr-1" />{{ cellTipData(row.days[d], row, d).schedNote }}
-                      </div>
-                      <div v-if="cellTipData(row.days[d], row, d).ot > 0" class="text-warning">
-                        <v-icon size="x-small" icon="mdi-alert-outline" class="mr-1" />Сверхурочно: {{ fmtNum(cellTipData(row.days[d], row, d).ot) }} (норма по графику {{ fmtNum(getDayNorm(row, d)) }})
-                      </div>
-                    </template>
-                    <template v-else>
-                      <div><v-icon size="x-small" icon="mdi-clock-outline" class="mr-1" />Введено: {{ fmtNum(cellTipData(row.days[d], row, d).hours) }} ч.</div>
-                      <div><v-icon size="x-small" icon="mdi-target" class="mr-1" />Норма по графику: {{ fmtNum(cellTipData(row.days[d], row, d).norm) }} ч.</div>
-                      <v-divider class="tooltip-divider my-1"></v-divider>
-                      <div><v-icon size="x-small" icon="mdi-briefclockcase-outline" class="mr-1" />Обычные: {{ fmtNum(cellTipData(row.days[d], row, d).regular) }} ч.</div>
-                      <div v-if="cellTipData(row.days[d], row, d).ot > 0" class="text-warning font-weight-bold">
-                        <v-icon size="x-small" icon="mdi-alert-outline" class="mr-1" />Сверхурочные: {{ fmtNum(cellTipData(row.days[d], row, d).ot) }} ч.
-                      </div>
-                    </template>
-                  </div>
-                  <!-- Пустая ячейка: tooltip отключён (:disabled), текст доступен через cellTipText -->
-                  <div v-else class="day-tooltip">
-                    <div class="font-weight-bold mb-1">{{ tooltipDateLabel(d) }}</div>
-                    <div class="text-caption">{{ cellTipText(null) }}</div>
-                  </div>
-                </v-tooltip>
+                <input
+                  class="cell-input cell-tip-area"
+                  :class="{ 'is-code': isCodeText(row.days[d]), 'is-error-cell': hasError(row.employee_id, d), 'is-overtime-cell': isOvertimeCell(row, row.days[d], d) }"
+                  :value="row.days[d] || ''"
+                  :title="cellTipText(row.days[d], row, d)"
+                  readonly
+                  @click.stop="openCellPicker(row.employee_id, d, $event)"
+                />
                 <v-menu
                   :model-value="openCell === row.employee_id + '_' + d"
                   :positioned="true"
@@ -1623,6 +1586,28 @@ function cellTipData(val, row, d) {
   return null
 }
 
+// Формирует текст для нативного title (без HTML, только текст с переносами)
+function cellTipText(val, row, d) {
+  const data = cellTipData(val, row, d)
+  if (!data) return ''
+  const lines = [tooltipDateLabel(d)]
+  if (data.kind === 'code') {
+    lines.push(`Код: ${data.code}`)
+    lines.push(data.name)
+    lines.push(`День: ${fmtNum(data.day)}`)
+    lines.push(`Ночь: ${fmtNum(data.night)}`)
+    lines.push(`Итого часов: ${fmtNum(data.total)}`)
+    if (data.schedNote) lines.push(data.schedNote)
+    if (data.ot > 0) lines.push(`Сверхурочно: ${fmtNum(data.ot)} (норма ${fmtNum(getDayNorm(row, d))})`)
+  } else {
+    lines.push(`Введено: ${fmtNum(data.hours)} ч.`)
+    lines.push(`Норма по графику: ${fmtNum(data.norm)} ч.`)
+    lines.push(`Обычные: ${fmtNum(data.regular)} ч.`)
+    if (data.ot > 0) lines.push(`Сверхурочные: ${fmtNum(data.ot)} ч.`)
+  }
+  return lines.join('\n')
+}
+
 // Фоновая подсветка ячейки, если часов больше нормы (жёлтый — есть сверхурочные)
 function isOvertimeCell(row, val, d) {
   // СУММИРОВАННЫЙ УЧЁТ: по дням сверхурочки нет, жёлтая подсветка не нужна
@@ -1630,12 +1615,6 @@ function isOvertimeCell(row, val, d) {
   
   const data = cellTipData(val, row, d)
   return !!data && data.ot > 0
-}
-
-// Текст для пустой ячейки (доступен программно; tooltip для пустых ячеек отключён через :disabled)
-function cellTipText(val) {
-  if (!val) return 'Ячейка пустая. Кликните для выбора кода.'
-  return ''
 }
 
 function hoursToHM(h) {
