@@ -117,7 +117,13 @@
               {{ row.full_name }}<br /><small class="text-grey">{{ row.tab_number }}</small>
             </div></td>
             <td v-for="d in tabel.days_in_month" :key="d" class="cell-day"
-                :class="{ 'cell-weekend': isWeekend(d), 'cell-holiday': isHoliday(d) }"
+                :data-emp-id="row.employee_id" :data-day="d"
+                :class="{
+                  'cell-weekend': isWeekend(d),
+                  'cell-holiday': isHoliday(d),
+                  'fill-drag-source': fillDrag.sourceKey === row.employee_id + '_' + d,
+                  'fill-drag-target': fillDrag.range && fillDrag.range.has(row.employee_id + '_' + d)
+                }"
                 :style="{ backgroundColor: cellColor(codeColorMap, row.days[d]) }">
               <div class="cell-wrap" :class="{ 'is-open': openCell === row.employee_id + '_' + d }">
                 <input
@@ -128,6 +134,12 @@
                   readonly
                   @click.stop="openCellPicker(row.employee_id, d, $event)"
                 />
+                <!-- Ручка растягивания (как в Excel) -->
+                <div
+                  class="fill-handle"
+                  @mousedown.stop.prevent="startFillDrag(row.employee_id, d, $event)"
+                  title="Потяните для заполнения"
+                ></div>
                 <template v-if="openCell === row.employee_id + '_' + d">
                   <v-menu
                     :model-value="true"
@@ -1653,6 +1665,21 @@ function cellFilter(value, query) {
 }
 
 const openCell = ref(null)
+// ─── Fill Handle (растягивание ячеек как в Excel) ─────────────────────
+const fillDrag = ref({
+  active: false,
+  sourceKey: null,      // "empId_day" исходной ячейки
+  sourceVal: '',        // значение для копирования
+  sourceRow: null,      // ссылка на row для поиска по entries
+  range: new Set(),     // Set<"empId_day"> целевых ячеек
+})
+
+// Индексы строк для быстрого поиска (кэш)
+const rowIndexByEmpId = computed(() => {
+  const map = new Map()
+  ;(tabel.value?.entries || []).forEach((r, i) => map.set(r.employee_id, i))
+  return map
+})
 const cellQuery = ref('')
 const menuX = ref(0)
 const menuY = ref(0)
@@ -1699,6 +1726,126 @@ function clearCell(empId, day) {
   openCell.value = null
   cellQuery.value = ''
 }
+
+// ─── Fill Handle: начало перетаскивания ──────────────────────────────
+function startFillDrag(empId, day, event) {
+  const row = tabel.value.entries.find(r => r.employee_id === empId)
+  if (!row) return
+  const val = row.days[day]
+  if (!val) return  // пустую ячейку не растягиваем
+
+  fillDrag.value = {
+    active: true,
+    sourceKey: `${empId}_${day}`,
+    sourceVal: String(val),
+    sourceRow: row,
+    range: new Set(),
+  }
+
+  // Закрываем меню, чтобы не мешало
+  openCell.value = null
+
+  // Слушатели на document (чтобы не терять при быстром движении)
+  document.addEventListener('mousemove', onFillDragMove)
+  document.addEventListener('mouseup', onFillDragEnd)
+  document.body.style.cursor = 'crosshair'
+  document.body.style.userSelect = 'none'
+}
+
+function onFillDragMove(event) {
+  if (!fillDrag.value.active) return
+  event.preventDefault()
+
+  // Находим элемент под курсором
+  const el = document.elementFromPoint(event.clientX, event.clientY)
+  if (!el) return
+
+  // Ищем ближайший <td class="cell-day">
+  const td = el.closest('td.cell-day')
+  if (!td) {
+    fillDrag.value.range = new Set()
+    return
+  }
+
+  // Извлекаем empId и day из data-атрибутов (нужно добавить их в template)
+  const empId = Number(td.dataset.empId)
+  const day = Number(td.dataset.day)
+  if (!empId || !day) return
+
+  // Вычисляем прямоугольный диапазон от source до текущей ячейки
+  const sourceEmpId = Number(fillDrag.value.sourceKey.split('_')[0])
+  const sourceDay = Number(fillDrag.value.sourceKey.split('_')[1])
+
+  // Находим индексы строк
+  const sourceRowIdx = rowIndexByEmpId.value.get(sourceEmpId)
+  const targetRowIdx = rowIndexByEmpId.value.get(empId)
+  if (sourceRowIdx === undefined || targetRowIdx === undefined) return
+
+  // Прямоугольник: строки [min..max] × дни [min..max]
+  const rowMin = Math.min(sourceRowIdx, targetRowIdx)
+  const rowMax = Math.max(sourceRowIdx, targetRowIdx)
+  const dayMin = Math.min(sourceDay, day)
+  const dayMax = Math.max(sourceDay, day)
+
+  const entries = tabel.value.entries
+  const newRange = new Set()
+  for (let r = rowMin; r <= rowMax; r++) {
+    for (let d = dayMin; d <= dayMax; d++) {
+      const key = `${entries[r].employee_id}_${d}`
+      if (key !== fillDrag.value.sourceKey) {
+        newRange.add(key)
+      }
+    }
+  }
+  fillDrag.value.range = newRange
+}
+
+function onFillDragEnd(event) {
+  if (!fillDrag.value.active) return
+
+  document.removeEventListener('mousemove', onFillDragMove)
+  document.removeEventListener('mouseup', onFillDragEnd)
+  document.body.style.cursor = ''
+  document.body.style.userSelect = ''
+
+  const { sourceVal, range } = fillDrag.value
+  const entries = tabel.value.entries
+
+  // Применяем значение ко всем ячейкам диапазона
+  let filled = 0
+  for (const key of range) {
+    const [empIdStr, dayStr] = key.split('_')
+    const empId = Number(empIdStr)
+    const day = Number(dayStr)
+    const row = entries.find(r => r.employee_id === empId)
+    if (!row) continue
+    row.days[day] = sourceVal
+    markDirty(empId, day)
+    validateCell(empId, day)
+    filled++
+  }
+
+  if (filled > 0) {
+    message.value = `Заполнено: ${filled} ${pluralCells(filled)} значением «${sourceVal}». Нажмите «Сохранить».`
+    messageType.value = 'success'
+  }
+
+  // Сброс
+  fillDrag.value = {
+    active: false,
+    sourceKey: null,
+    sourceVal: '',
+    sourceRow: null,
+    range: new Set(),
+  }
+}
+
+// Очистка слушателей при уходе со страницы
+onBeforeUnmount(() => {
+  document.removeEventListener('mousemove', onFillDragMove)
+  document.removeEventListener('mouseup', onFillDragEnd)
+  // ... существующий код
+})
 
 function isValidValue(v) {
   if (!v || !v.trim()) return true
@@ -2274,6 +2421,38 @@ onMounted(async () => {
   font-weight: bold;
   text-align: center;
   vertical-align: middle;
+}
+
+/* Ручка растягивания (как в Excel) */
+.fill-handle {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 6px;
+  height: 6px;
+  background: #2d5a3d;
+  border: 1px solid white;
+  cursor: crosshair;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.cell-wrap:hover .fill-handle,
+.cell-wrap.is-open .fill-handle {
+  opacity: 1;
+}
+.fill-handle:hover {
+  background: #1e3d29;
+  transform: scale(1.3);
+}
+
+/* Подсветка диапазона при перетаскивании */
+.cell-day.fill-drag-target {
+  background-color: rgba(45, 90, 61, 0.25) !important;
+}
+.cell-day.fill-drag-source {
+  outline: 2px solid #2d5a3d;
+  outline-offset: -2px;
 }
 
 .col-no { width: 40px; min-width: 40px; max-width: 40px; text-align: center; font-size: 11px; }
