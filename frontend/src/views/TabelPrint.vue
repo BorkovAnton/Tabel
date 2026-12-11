@@ -19,13 +19,17 @@
 
     <!-- Таблица -->
     <table class="t13-table">
+      <colgroup>
+        <col style="width: 30px" />
+        <col style="width: 154px" />
+        <col v-for="d in tabel.days_in_month" :key="'d'+d" />
+        <col v-for="col in printColumns" :key="'c'+col.key" style="width: 35px" />
+      </colgroup>
       <thead>
         <!-- Первый уровень заголовков -->
         <tr>
           <th rowspan="2" class="col-num">№</th>
           <th rowspan="2" class="col-fio">ФИО</th>
-          <th rowspan="2" class="col-position">Должность</th>
-          <th rowspan="2" class="col-tabno">Таб. №</th>
           <th :colspan="tabel.days_in_month" class="col-days-header">Числа месяца</th>
           <th v-for="col in printColumns" :key="col.key" rowspan="2" class="col-summary-header"
               :class="{ 'col-total-hours-header': col.key === 'total_hours' }">
@@ -46,8 +50,6 @@
         <tr v-for="(row, idx) in tabel.entries" :key="row.employee_id">
           <td class="col-num">{{ idx + 1 }}</td>
           <td class="col-fio">{{ formatShortName(row.full_name) }}</td>
-          <td class="col-position">{{ row.position || '—' }}</td>
-          <td class="col-tabno">{{ row.tab_number || '—' }}</td>
 
           <!-- Дни месяца: ЧАСЫ (8.25) если определены, иначе код (К, В, О) -->
           <td v-for="d in tabel.days_in_month" :key="d" class="col-day-cell"
@@ -65,7 +67,7 @@
         </tr>
         <!-- Строка «ИТОГО» по отделу — суммирует все строки, как принято в Т-13 -->
         <tr v-if="tabel.entries.length" class="t13-total-row">
-          <td :colspan="4 + tabel.days_in_month" class="col-total-label">ИТОГО</td>
+          <td :colspan="2 + tabel.days_in_month" class="col-total-label">ИТОГО</td>
           <td v-for="col in printColumns" :key="'tot-' + col.key" class="col-summary-cell"
               :class="{ 'col-total-hours': col.key === 'total_hours' }">
             {{ totalsCellText(col) }}
@@ -155,44 +157,10 @@ const printColumns = computed(() => {
 // Итоговые колонки имеют фиксированные ширины (30px, «Итого часов» — 45px),
 // № — 25px, Таб. № — 55px, ФИО — автоширина (min 100 / max 200).
 // Колонки дней равномерно делят ВСЁ ОСТАВШЕЕСЯ пространство таблицы.
-const dayColumnWidth = computed(() => {
-  if (!tabel.value) return 30
-
-  // Измеряем реальную ширину таблицы на экране/при печати
-  let tableWidth = 0
-  try {
-    const el = document.querySelector('.t13-table')
-    if (el && el.clientWidth > 0) tableWidth = el.clientWidth
-  } catch (e) { /* DOM ещё не готов — используем fallback */ }
-
-  // Fallback: ширина области печати A3 landscape (~420mm при 96dpi ≈ 1587px)
-  if (!tableWidth) tableWidth = Math.round((window.innerWidth || 1587) * 0.98)
-
-  // Фиксированные ширины колонок (должны совпадать с CSS)
-  const numWidth = 25        // №
-  const tabNumWidth = 55     // Таб. №
-  const fioWidth = 150       // ФИО: среднее между min(100) и max(200)
-  const positionWidth = 120  // Должность: фиксированная ширина из CSS
-
-  // Итоговые колонки: 30px каждая, «Итого часов» — 45px
-  const summaryWidth = printColumns.value.reduce((sum, col) => {
-    return sum + (col.key === 'total_hours' ? 45 : 30)
-  }, 0)
-
-  // Оставшееся место делим поровну между колонками дней
-  const remainingWidth = tableWidth - numWidth - fioWidth - positionWidth - tabNumWidth - summaryWidth
-  const daysCount = tabel.value.days_in_month || 30
-  const widthPerDay = Math.max(25, Math.floor(remainingWidth / daysCount))
-
-  return widthPerDay
-})
+const dayColumnWidth = computed(() => 'auto')
 
 // Inline-стиль для колонок дней (заголовки и ячейки) — одинаковая ширина
-const dayColStyle = computed(() => ({
-  width: dayColumnWidth.value + 'px',
-  minWidth: dayColumnWidth.value + 'px',
-  maxWidth: dayColumnWidth.value + 'px',
-}))
+const dayColStyle = computed(() => ({}))
 
 const monthName = computed(() => {
   if (!tabel.value) return ''
@@ -448,7 +416,7 @@ function exportToExcel() {
   const t = tabel.value
   const dim = t.days_in_month || 31
 
-  const header = ['№', 'ФИО', 'Должность', 'Таб. №',
+  const header = ['№', 'ФИО',
     ...Array.from({ length: dim }, (_, i) => String(i + 1)),
     ...printColumns.value.map(c => c.label)]
 
@@ -459,8 +427,6 @@ function exportToExcel() {
     rows.push([
       idx + 1,
       formatShortName(row.full_name),
-      row.position || '',
-      row.tab_number || '',
       ...Array.from({ length: dim }, (_, i) =>
         getCellDisplayValue(row.days[i + 1], timeCodes.value)),
       ...printColumns.value.map(c =>
@@ -471,7 +437,7 @@ function exportToExcel() {
   if (t.entries.length) {
     const tot = totals.value
     rows.push([
-      'ИТОГО', '', '', '',
+      'ИТОГО', '',
       ...Array.from({ length: dim }, () => ''),
       ...printColumns.value.map(c => Number(tot[c.key]) || 0)
     ])
@@ -485,16 +451,16 @@ function exportToExcel() {
   const FONT = { name: 'Times New Roman', sz: 11 }
 
   const range = XLSX.utils.decode_range(ws['!ref'])
-  const FIRST_DAY_COL = 4
-  const LAST_DAY_COL = 4 + dim - 1
+  const FIRST_DAY_COL = 2  // было 4, стало 2 после удаления колонок
+  const LAST_DAY_COL = 2 + dim - 1
 
   for (let r = range.s.r; r <= range.e.r; r++) {
     for (let c = range.s.c; c <= range.e.c; c++) {
       const ref = XLSX.utils.encode_cell({ r, c })
       if (!ws[ref]) ws[ref] = { t: 's', v: '' }
 
-      // выравнивание: ФИО и Должность — слева, остальное — по центру
-      const align = (c === 1 || c === 2)
+      // выравнивание: ФИО — слева, остальное — по центру
+      const align = (c === 1)
         ? { horizontal: 'left', vertical: 'center' }
         : { horizontal: 'center', vertical: 'center' }
 
@@ -552,7 +518,7 @@ function exportToExcel() {
 
   // ширины колонок
   ws['!cols'] = header.map((h, i) => {
-    if (i < 4) return { wch: i === 1 ? 20 : i === 2 ? 22 : 8 }
+    if (i < 2) return { wch: i === 1 ? 24 : 6 }
     if (i >= FIRST_DAY_COL && i <= LAST_DAY_COL) return { wch: 5 }
     return { wch: 12 }
   })
@@ -773,17 +739,9 @@ onBeforeUnmount(() => {
 .t13-table {
   width: 100%;
   border-collapse: collapse;
-  /* auto: ширина задаётся только колонкам № (25px), ФИО (по самому
-     длинному ФИО, max 200px) и Таб. № (55px). Остальные колонки
-     (дни месяца + итоговые) не имеют width и делят оставшееся
-     пространство ПОРОВНУ — таблица всегда заполняет ширину страницы. */
-  /* auto: ширина задаётся колонкам № (25px), ФИО (по самому длинному
-     ФИО, min 100 / max 200) и Таб. № (55px). Итоговые колонки —
-     фиксированные 30px (45px для «Итого часов»). Колонки дней получают
-     вычисленную в JS одинаковую ширину через inline-styles и равномерно
-     заполняют оставшееся пространство. */
-  table-layout: auto !important;
-  font-size: 13px !important;  /* ЕДИНЫЙ РАЗМЕР ШРИФТА для всей таблицы */
+  /* Раскладка через colgroup: №=30px, ФИО=154px, дни=20px, итоги=35px */
+  table-layout: fixed !important;
+  font-size: 17px !important;  /* УВЕЛИЧЕННЫЙ РАЗМЕР ШРИФТА */
   line-height: 0.9 !important; /* Минимальная высота строки */
 }
 
@@ -803,7 +761,7 @@ onBeforeUnmount(() => {
   width: 25px !important;      /* ФИКСИРОВАННАЯ ширина */
   min-width: 25px !important;
   max-width: 25px !important;
-  font-size: 13px !important;  /* Единый размер шрифта 13px */
+  font-size: 17px !important;  /* Увеличенный шрифт */
   font-weight: bold;
   line-height: 0.9 !important;
 }
@@ -811,62 +769,33 @@ onBeforeUnmount(() => {
 .col-fio {
   /* ФИО — АВТОШИРИНА по самому длинному ФИО в таблице (формат
      «Фамилия И.О.»): width: auto + nowrap => колонка занимает ровно
-     столько, сколько нужно длиннейшему ФИО. max-width: 200px не даст
+     столько, сколько нужно длиннейшему ФИО. max-width: 154px не даст
      ей разъехаться при экстремально длинных фамилиях. */
   width: auto !important;
   min-width: 100px !important;    /* Минимум — чтобы колонка не схлопнулась */
-  max-width: 200px !important;    /* Максимум — защита от переполнения */
+  max-width: 154px !important;    /* Максимум — защита от переполнения */
   white-space: nowrap !important;  /* ФИО всегда в одну строку */
   overflow-wrap: normal;           /* Никаких разрывов длинных слов */
   word-break: normal;
   overflow: hidden;                /* Обрезка сверх max-width */
   text-overflow: ellipsis;         /* Многоточие при переполнении */
   text-align: left !important;     /* Выравнивание по левому краю */
-  font-size: 13px !important;      /* Единый размер шрифта 13px */
+  font-size: 17px !important;      /* Увеличенный шрифт */
   font-weight: 500;
-  line-height: 0.9 !important;
-}
-
-/* Колонка «Должность»: фиксированная ширина 120px — иначе при
-   table-layout: auto она (как и Таб. № раньше) забирала всё свободное
-   место таблицы. Длинные должности обрезаются с многоточием. */
-.col-position {
-  width: 120px !important;
-  min-width: 120px !important;
-  max-width: 120px !important;
-  font-size: 13px !important;     /* Единый размер шрифта 13px */
-  white-space: nowrap !important; /* Заголовок и значения в одну строку */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: left !important;
-  line-height: 0.9 !important;
-}
-
-/* Колонка «Таб. №»: ФИКСИРОВАННАЯ ширина 55px (не auto!) — иначе при
-   автоподстройке она забирала всё свободное место таблицы.
-   55px достаточно для заголовка «Таб. №» и 4-значного номера в одну строку. */
-.col-tabno {
-  width: 55px !important;         /* ФИКСИРОВАННАЯ ширина */
-  min-width: 55px !important;
-  max-width: 55px !important;
-  font-size: 13px !important;     /* Единый размер шрифта 13px */
-  white-space: nowrap !important; /* Не переносить заголовок и значения на две строки */
-  text-align: center !important;  /* Выравнивание по центру */
   line-height: 0.9 !important;
 }
 
 .col-days-header {
   font-weight: bold;
-  font-size: 13px;             /* Единый размер шрифта 13px */
+  font-size: 17px;             /* Увеличенный шрифт */
 }
 
 /* Колонки дней: ширина задаётся ЧЕРЕЗ INLINE-STYLES из JavaScript
    (computed dayColumnWidth) — все колонки дней получают ОДИНАКОВУЮ
    ширину, равномерно заполняющую оставшееся после №/ФИО/Таб.№/итогов
    пространство таблицы. Здесь только минимум и компактные отступы. */
-.col-day-header {
-  min-width: 25px !important;  /* Минимум (фактическая ширина — inline) */
-  font-size: 13px !important;  /* Единый размер шрифта 13px */
+.col-day-header {  /* Компактно */
+  font-size: 17px !important;  /* Увеличенный шрифт */
   line-height: 0.9 !important; /* Минимальная высота */
   padding: 0 !important;       /* Без отступов — компактно */
   height: auto !important;
@@ -892,19 +821,18 @@ onBeforeUnmount(() => {
 
 /* Ячейка дня: ЧАСЫ (8.25) если есть, иначе код (К, В, О) —
    ширина задаётся inline-стилем из JS (та же, что у заголовков дней) */
-.col-day-cell {
-  min-width: 25px !important;  /* Минимум (фактическая ширина — inline) */
+.col-day-cell {  /* Компактно */
   padding: 0 !important;       /* Без отступов */
   margin: 0 !important;
   height: auto !important;
   line-height: 0.9 !important; /* Минимальная высота строки */
-  font-size: 13px !important;
+  font-size: 17px !important;
   font-weight: bold;
   white-space: nowrap !important; /* Значение всегда в одну строку */
 }
 
 .day-hours-only {
-  font-size: 13px !important;  /* Уменьшили с 14px */
+  font-size: 17px !important;  /* Увеличенный шрифт */
   font-weight: bold;
   line-height: 0.9 !important; /* Минимальная высота строки */
   color: #000;
@@ -912,7 +840,8 @@ onBeforeUnmount(() => {
   padding: 0 !important;       /* Убрали padding */
   margin: 0 !important;        /* Убрали margin */
   display: block;
-  word-break: break-all;       /* Длинные значения переносятся внутри ячейки */
+  word-break: normal;
+  overflow: visible;           /* Не резать: при нехватке места значение видно целиком */
 }
 
 /* Подсветка: выходные — серый, праздники — жёлтый */
@@ -955,7 +884,7 @@ onBeforeUnmount(() => {
   width: 30px !important;
   min-width: 30px !important;
   max-width: 30px !important;
-  font-size: 13px !important;  /* Единый размер шрифта 13px */
+  font-size: 17px !important;  /* Увеличенный шрифт */
   font-weight: 500;
   padding: 0 !important;       /* Без отступов */
   line-height: 0.9 !important;
@@ -986,7 +915,7 @@ onBeforeUnmount(() => {
 .col-total-label {
   text-align: right;
   padding-right: 6px !important;
-  font-size: 13px;             /* Единый размер шрифта 13px */
+  font-size: 17px;             /* Увеличенный шрифт */
   letter-spacing: 2px;
 }
 
@@ -1087,7 +1016,7 @@ onBeforeUnmount(() => {
     padding: 8mm !important;   /* Запасной вариант: поля через padding,
                                   если браузер переопределил @page margin */
     box-sizing: border-box;
-    font-size: 13px;           /* Единый размер шрифта 13px */
+    font-size: 17px;           /* Увеличенный шрифт */
     line-height: 0.9;
   }
 
@@ -1104,9 +1033,9 @@ onBeforeUnmount(() => {
   }
 
   .t13-table {
-    font-size: 13px !important;  /* ЕДИНЫЙ РАЗМЕР при печати */
+    font-size: 17px !important;  /* ЕДИНЫЙ РАЗМЕР при печати */
     line-height: 0.9 !important;
-    table-layout: auto !important;  /* Как на экране: №/ФИО/Таб.№ — width, остальные — поровну */
+    /* table-layout управляется через colgroup */
   }
 
   .t13-table th,
@@ -1122,7 +1051,7 @@ onBeforeUnmount(() => {
   .col-fio {
     width: auto !important;
     min-width: 100px !important;
-    max-width: 200px !important;
+    max-width: 154px !important;
     white-space: nowrap !important;
     overflow-wrap: normal !important;
     word-break: normal !important;
@@ -1131,38 +1060,15 @@ onBeforeUnmount(() => {
     text-align: left !important;
   }
 
-  /* Должность — ФИКСИРОВАННАЯ ширина 120px (как на экране) */
-  .col-position {
-    width: 120px !important;
-    min-width: 120px !important;
-    max-width: 120px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    text-align: left !important;
-  }
-
-  /* Таб. № — ФИКСИРОВАННАЯ ширина 55px: заголовок и номера всегда
-     в одну строку и не занимают лишнее место таблицы */
-  .col-tabno {
-    width: 55px !important;
-    min-width: 55px !important;
-    max-width: 55px !important;
-    white-space: nowrap !important;
-    text-align: center !important;
-  }
-
   .col-num {
     width: 25px !important;
     min-width: 25px !important;
     max-width: 25px !important;
   }
 
-  /* Дни — ширина задаётся inline из JS (dayColumnWidth): равномерно
-     заполняют остаток после №/ФИО/Таб.№/итогов на A3 landscape */
+  /* Дни — ширина задаётся через dayColumnWidth, после №/ФИО/итогов */
   .col-day-header,
   .col-day-cell {
-    min-width: 25px !important;
   }
 
   /* Итоговые колонки при печати — ВЕРТИКАЛЬНЫЕ заголовки, фиксированные ширины */
@@ -1182,7 +1088,7 @@ onBeforeUnmount(() => {
     width: 30px !important;
     min-width: 30px !important;
     max-width: 30px !important;
-    font-size: 13px !important;
+    font-size: 17px !important;
     white-space: nowrap !important;
   }
 
@@ -1247,4 +1153,26 @@ onBeforeUnmount(() => {
     box-sizing: border-box;
   }
 }
+
+/* Чередование фона строк (zebra striping) для удобства проверки */
+.t13-table tbody tr:nth-child(even) td {
+  background-color: #f5f5f5 !important;
+}
+
+.t13-table tbody tr:nth-child(odd) td {
+  background-color: #ffffff !important;
+}
+
+/* Выходные/праздники сохраняют свой цвет поверх чередования */
+.t13-table tbody tr:nth-child(even) td.cell-weekend {
+  background-color: #f0f0f0 !important;
+}
+
+.t13-table tbody tr:nth-child(even) td.cell-holiday {
+  background-color: #fff3cd !important;
+}
+
+
+
+
 </style>
