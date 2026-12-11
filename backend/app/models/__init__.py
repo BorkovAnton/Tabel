@@ -12,6 +12,7 @@ from .company_setting import CompanySetting
 from .document import Document
 from .dismissal_note import DismissalNote, DismissalEntry, DismissalDayRecord
 from .user_print_settings import UserPrintSettings
+from .news import News
 
 __all__ = [
     "Department",
@@ -31,4 +32,5 @@ __all__ = [
     "DismissalEntry",
     "DismissalDayRecord",
     "UserPrintSettings",
+    "News",
 ]

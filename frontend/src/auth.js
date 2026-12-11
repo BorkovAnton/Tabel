@@ -128,15 +128,15 @@ export const auth = reactive({
   firstAvailablePage() {
     if (!this.user) return null
     // Администратор по роли — доступ ко всем вкладкам
-    if (this.user.role === 'admin') return '/tabels'
+    if (this.user.role === 'admin') return '/'
     const perms = this.user.permissions
     if (!Array.isArray(perms) || perms.length === 0) {
       // Пустые permissions — базовая страница по умолчанию (совпадает с hasPermission)
       return '/tabels'
     }
     // Первая реально доступная страница ('/' даёт доступ ко всем вкладкам)
-    if (perms.includes('/')) return '/tabels'
-    return perms.find(p => typeof p === 'string' && p !== '/login') || '/tabels'
+    if (perms.includes('/')) return '/'
+    return perms.find(p => typeof p === 'string' && p !== '/login') || '/'
   },
 
   logout() {

@@ -60,7 +60,7 @@ router.beforeEach((to) => {
   if (to.name === 'TabelFill') {
     const raw = Array.isArray(to.params.id) ? to.params.id[0] : to.params.id
     if (!/^\d+$/.test(String(raw))) {
-      return { name: 'Tabels' }
+      return { name: 'Home' }
     }
   }
 })
@@ -75,7 +75,7 @@ router.beforeEach((to) => {
     if (redirect && redirect !== '/login' && !redirect.startsWith('/login?')) {
       return redirect
     }
-    return { name: 'Tabels' }
+    return { name: 'Home' }
   }
   if (to.meta.requiresAuth && !token) {
     // Редирект на логин с сохранением целевого пути для возврата после входа

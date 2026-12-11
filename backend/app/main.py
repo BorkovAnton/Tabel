@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 import sys as _sys
 import os as _os
 from app.database import engine, Base  # ← Теперь engine здесь есть!
@@ -23,6 +24,7 @@ from app.api.import_positions import router as import_positions_router
 from app.init_data import seed
 from app.init_db import ensure_columns
 from app.api.month_norms import router as month_norms_router
+from app.api.news import router as news_router
 
 # ✅ ПРОВЕРКА ВЕРСИИ КОДА (диагностика: контейнер использует актуальный код?)
 print("=" * 60)
@@ -64,6 +66,8 @@ finally:
     _db.close()
 
 app = FastAPI(title="Tabel System", version="0.1.0")
+# Раздача загруженных файлов (фото новостей и др.)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 # CORS
 _origins_raw = _os.getenv("CORS_ORIGINS", "")
@@ -100,6 +104,7 @@ app.include_router(dismissal_notes_router)
 app.include_router(user_print_settings_router)
 app.include_router(import_positions_router)
 app.include_router(month_norms_router)
+app.include_router(news_router)
 
 # ✅ FIX 422: логируем тело запроса и причины при ошибках валидации Pydantic,
 # чтобы в логах бэкенда было видно, что именно присылает фронтенд.
