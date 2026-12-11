@@ -23,7 +23,7 @@
         <col style="width: 30px" />
         <col style="width: 154px" />
         <col v-for="d in tabel.days_in_month" :key="'d'+d" />
-        <col v-for="col in printColumns" :key="'c'+col.key" style="width: 35px" />
+        <col v-for="col in printColumns" :key="'c'+col.key" :style="{ width: col.key === 'total_hours' ? '62px' : '40px' }" />
       </colgroup>
       <thead>
         <!-- Первый уровень заголовков -->
@@ -795,7 +795,7 @@ onBeforeUnmount(() => {
    ширину, равномерно заполняющую оставшееся после №/ФИО/Таб.№/итогов
    пространство таблицы. Здесь только минимум и компактные отступы. */
 .col-day-header {  /* Компактно */
-  font-size: 17px !important;  /* Увеличенный шрифт */
+  font-size: 15px !important;  /* Увеличенный шрифт */
   line-height: 0.9 !important; /* Минимальная высота */
   padding: 0 !important;       /* Без отступов — компактно */
   height: auto !important;
@@ -826,13 +826,13 @@ onBeforeUnmount(() => {
   margin: 0 !important;
   height: auto !important;
   line-height: 0.9 !important; /* Минимальная высота строки */
-  font-size: 17px !important;
+  font-size: 15px !important;
   font-weight: bold;
   white-space: nowrap !important; /* Значение всегда в одну строку */
 }
 
 .day-hours-only {
-  font-size: 17px !important;  /* Увеличенный шрифт */
+  font-size: 15px !important;  /* Увеличенный шрифт */
   font-weight: bold;
   line-height: 0.9 !important; /* Минимальная высота строки */
   color: #000;
@@ -856,7 +856,7 @@ onBeforeUnmount(() => {
 /* Выходные и праздники — такой же компактный крупный шрифт */
 .cell-weekend .day-hours-only,
 .cell-holiday .day-hours-only {
-  font-size: 13px !important;
+  font-size: 15px !important;
   font-weight: bold;
 }
 
@@ -864,9 +864,9 @@ onBeforeUnmount(() => {
    ФИКСИРОВАННАЯ ширина 30px («Итого часов» — 45px). Колонки дней получают
    всё оставшееся пространство (ширина считается в JS, inline-styles). */
 .col-summary-header {
-  width: 30px !important;
-  min-width: 30px !important;
-  max-width: 30px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
   font-size: 9px !important;
   font-weight: bold;
   writing-mode: vertical-rl !important;  /* ✅ ВЕРТИКАЛЬНЫЙ текст */
@@ -881,10 +881,10 @@ onBeforeUnmount(() => {
 /* Итоговые ЯЧЕЙКИ — фиксированная ширина 30px (как заголовки), значения
    (часы/дни) всегда в одну строку, 13px по центру */
 .col-summary-cell {
-  width: 30px !important;
-  min-width: 30px !important;
-  max-width: 30px !important;
-  font-size: 17px !important;  /* Увеличенный шрифт */
+  width: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+  font-size: 12px !important;  /* Увеличенный шрифт */
   font-weight: 500;
   padding: 0 !important;       /* Без отступов */
   line-height: 0.9 !important;
@@ -894,16 +894,16 @@ onBeforeUnmount(() => {
 
 /* Колонка «Итого часов» — шире остальных итоговых колонок */
 .col-total-hours-header {
-  width: 45px !important;
-  min-width: 45px !important;
-  max-width: 45px !important;
+  width: 62px !important;
+  min-width: 62px !important;
+  max-width: 62px !important;
   height: 120px !important;
 }
 
 .col-total-hours {
-  width: 45px !important;
-  min-width: 45px !important;
-  max-width: 45px !important;
+  width: 62px !important;
+  min-width: 62px !important;
+  max-width: 62px !important;
 }
 
 /* Строка ИТОГО */
@@ -1073,9 +1073,9 @@ onBeforeUnmount(() => {
 
   /* Итоговые колонки при печати — ВЕРТИКАЛЬНЫЕ заголовки, фиксированные ширины */
   .col-summary-header {
-    width: 30px !important;
-    min-width: 30px !important;
-    max-width: 30px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
     writing-mode: vertical-rl !important;
     text-orientation: mixed !important;
     transform: rotate(180deg) !important;
@@ -1085,24 +1085,24 @@ onBeforeUnmount(() => {
   }
 
   .col-summary-cell {
-    width: 30px !important;
-    min-width: 30px !important;
-    max-width: 30px !important;
-    font-size: 17px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    font-size: 12px !important;
     white-space: nowrap !important;
   }
 
   .col-total-hours-header {
-    width: 45px !important;
-    min-width: 45px !important;
-    max-width: 45px !important;
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
     height: 120px !important;
   }
 
   .col-total-hours {
-    width: 45px !important;
-    min-width: 45px !important;
-    max-width: 45px !important;
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
   }
 
   /* Сохранить фоновые цвета ячеек при печати */
@@ -1156,17 +1156,17 @@ onBeforeUnmount(() => {
 
 /* Чередование фона строк (zebra striping) для удобства проверки */
 .t13-table tbody tr:nth-child(even) td {
-  background-color: #f5f5f5 !important;
+  background-color: #a3a1a1 !important;
 }
 
 .t13-table tbody tr:nth-child(odd) td {
   background-color: #ffffff !important;
 }
 
-/* Выходные/праздники сохраняют свой цвет поверх чередования */
+/* Выходные/праздники сохраняют свой цвет поверх чередования 
 .t13-table tbody tr:nth-child(even) td.cell-weekend {
   background-color: #f0f0f0 !important;
-}
+}*/
 
 .t13-table tbody tr:nth-child(even) td.cell-holiday {
   background-color: #fff3cd !important;
