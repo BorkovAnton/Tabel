@@ -130,11 +130,8 @@ export function formatShortName(fullName) {
 // Форматирование часов: 8.5 → «8ч30м», 21 → «21ч», 0 → «0ч»
 export function formatHours(hours) {
   const v = Math.round((Number(hours) || 0) * 60) / 60
-  if (!v) return '0ч'
-  const h = Math.floor(v)
-  const m = Math.round((v - h) * 60)
-  if (m === 0) return `${h}ч`
-  return `${h}ч${m}м`
+  if (!v) return '0'
+  return String(parseFloat(v.toFixed(2)))
 }
 
 // Число без хвостовых нулей: 8.50 → «8.5», 8 → «8»
@@ -225,9 +222,8 @@ export function totalHours(timeCodes, row, daysInMonth) {
   for (let d = 1; d <= daysInMonth; d++) {
     minutes += cellMinutes(timeCodes, row.days[d], row, d)
   }
-  const hh = Math.floor(minutes / 60)
-  const mm = minutes % 60
-  return mm ? `${hh}ч${mm}м` : `${hh}ч`
+  const total = minutes / 60
+  return String(parseFloat(total.toFixed(2)))
 }
 
 // Нормализация ключа кода
