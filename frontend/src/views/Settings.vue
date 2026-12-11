@@ -186,8 +186,134 @@
             </div>
           </div>
         </v-card>
+
+        
       </v-col>
     </v-row>
+
+  <v-row>
+    <v-col cols="12">
+      <v-form @submit.prevent="savePrintSettings">
+          <!-- Настройки печати табелей -->
+          <v-card class="pa-4 mt-4" elevation="2">
+            <v-card-title class="px-0 pt-0">Настройки печати табелей</v-card-title>
+            <v-card-subtitle class="px-0 pb-3">
+              Размеры шрифтов и ширины колонок в печатной форме Т-13.
+              Дни месяца распределяются автоматически на оставшееся место.
+            </v-card-subtitle>
+
+            <v-divider class="my-4" />
+            <div class="text-subtitle-1 font-weight-medium mb-3">Размеры шрифтов (px)</div>
+
+            <v-row>
+              <v-col cols="12" md="4">
+                <v-text-field
+                  v-model.number="form.print_font_fio"
+                  label="Размер шрифта ФИО"
+                  type="number"
+                  min="10"
+                  max="24"
+                  variant="outlined"
+                  density="comfortable"
+                  :disabled="!auth.isAdmin || loading"
+                  hint="Текущее значение: 17px"
+                  persistent-hint
+                />
+              </v-col>
+              <v-col cols="12" md="4">
+                <v-text-field
+                  v-model.number="form.print_font_table"
+                  label="Размер шрифта табличной части"
+                  type="number"
+                  min="8"
+                  max="20"
+                  variant="outlined"
+                  density="comfortable"
+                  :disabled="!auth.isAdmin || loading"
+                  hint="Текущее значение: 13px"
+                  persistent-hint
+                />
+              </v-col>
+              <v-col cols="12" md="4">
+                <v-text-field
+                  v-model.number="form.print_font_summary"
+                  label="Размер шрифта итогов"
+                  type="number"
+                  min="8"
+                  max="20"
+                  variant="outlined"
+                  density="comfortable"
+                  :disabled="!auth.isAdmin || loading"
+                  hint="Текущее значение: 12px"
+                  persistent-hint
+                />
+              </v-col>
+            </v-row>
+
+            <v-divider class="my-4" />
+            <div class="text-subtitle-1 font-weight-medium mb-3">Ширина итоговых колонок</div>
+
+            <v-row>
+              <v-col cols="12" md="6">
+                <v-text-field
+                  v-model.number="form.print_width_summary_base"
+                  label="Базовая ширина итоговой ячейки (px)"
+                  type="number"
+                  min="20"
+                  max="80"
+                  variant="outlined"
+                  density="comfortable"
+                  :disabled="!auth.isAdmin || loading"
+                  hint="Остальные колонки = база × коэффициент"
+                  persistent-hint
+                />
+              </v-col>
+            </v-row>
+
+            <div class="text-subtitle-2 font-weight-medium mt-4 mb-2">Коэффициенты для каждой итоговой колонки</div>
+            <v-alert type="info" variant="tonal" density="compact" class="mb-4">
+              Ширина колонки = базовая ширина × коэффициент. Например: база 35px × 1.8 = 63px.
+            </v-alert>
+
+            <v-row>
+              <v-col
+                v-for="col in summaryColumns"
+                :key="col.key"
+                cols="12"
+                md="3"
+              >
+                <v-text-field
+                  v-model.number="form.print_coef_summary[col.key]"
+                  :label="col.label"
+                  type="number"
+                  min="0.3"
+                  max="3"
+                  step="0.1"
+                  variant="outlined"
+                  density="compact"
+                  :disabled="!auth.isAdmin || loading"
+                  :hint="`По умолчанию: ${getDefaultCoef(col.key)}`"
+                  persistent-hint
+                />
+              </v-col>
+            </v-row>
+
+            <div class="mt-4">
+              <v-btn
+                color="primary"
+                variant="flat"
+                prepend-icon="mdi-content-save"
+                :loading="saving"
+                :disabled="!auth.isAdmin || loading"
+                @click="savePrintSettings"
+              >
+                Сохранить настройки печати
+              </v-btn>
+            </div>
+          </v-card>
+        </v-form>
+    </v-col>
+  </v-row>
   </div>
 </template>
 
@@ -195,6 +321,29 @@
 import { onMounted, reactive, ref, computed } from 'vue'
 import api from '../api'
 import { auth } from '../auth'
+import { summaryColumns } from '../utils/tabelCalculations'
+
+// Коэффициенты по умолчанию
+const DEFAULT_COEFS = {
+  total_hours: 1.77,
+  overtime_total: 1.2,
+  overtime_hours: 1.2,
+  night_hours: 1.0,
+  tariff_hours: 1.0,
+  fact_days: 1.0,
+  vacation: 1.0,
+  sick: 1.0,
+  admin_leave: 1.0,
+  weekend_holiday: 1.0,
+  other_absence: 1.0,
+  overtime_days: 1.0,
+  kdu_work_days: 1.0,
+  kdu_weekend_days: 1.0,
+}
+
+function getDefaultCoef(key) {
+  return DEFAULT_COEFS[key] ?? 1.0
+}
 
 const loading = ref(false)
 const saving = ref(false)
@@ -209,6 +358,12 @@ const form = reactive({
   overtime_threshold: 0,
   hr_manager_id: null,
   security_specialist_id: null,
+  // Настройки печати табелей
+  print_font_fio: 17,
+  print_font_table: 13,
+  print_font_summary: 12,
+  print_width_summary_base: 35,
+  print_coef_summary: {},
 })
 
 // Пользователи для выбора ролей согласования (список доступен всем авторизованным)
@@ -235,7 +390,12 @@ const isDirty = computed(() => {
     form.director_name !== original.value.director_name ||
     Number(form.overtime_threshold) !== Number(original.value.overtime_threshold ?? 0) ||
     (form.hr_manager_id ?? null) !== (original.value.hr_manager_id ?? null) ||
-    (form.security_specialist_id ?? null) !== (original.value.security_specialist_id ?? null)
+    (form.security_specialist_id ?? null) !== (original.value.security_specialist_id ?? null) ||
+    Number(form.print_font_fio) !== Number(original.value.print_font_fio ?? 17) ||
+    Number(form.print_font_table) !== Number(original.value.print_font_table ?? 13) ||
+    Number(form.print_font_summary) !== Number(original.value.print_font_summary ?? 12) ||
+    Number(form.print_width_summary_base) !== Number(original.value.print_width_summary_base ?? 35) ||
+    JSON.stringify(form.print_coef_summary || {}) !== JSON.stringify(original.value.print_coef_summary || {})
   )
 })
 
@@ -250,6 +410,11 @@ async function load() {
     form.overtime_threshold = Number(data.overtime_threshold ?? 0)
     form.hr_manager_id = data.hr_manager_id ?? null
     form.security_specialist_id = data.security_specialist_id ?? null
+    form.print_font_fio = Number(data.print_font_fio ?? 17)
+    form.print_font_table = Number(data.print_font_table ?? 13)
+    form.print_font_summary = Number(data.print_font_summary ?? 12)
+    form.print_width_summary_base = Number(data.print_width_summary_base ?? 35)
+    form.print_coef_summary = data.print_coef_summary || {}
     original.value = { ...data }
   } catch (e) {
     error.value = e.response?.data?.detail || 'Не удалось загрузить настройки'
@@ -278,6 +443,11 @@ async function save() {
       overtime_threshold: Number(form.overtime_threshold) || 0,
       hr_manager_id: form.hr_manager_id ?? null,
       security_specialist_id: form.security_specialist_id ?? null,
+      print_font_fio: Number(form.print_font_fio) || 17,
+      print_font_table: Number(form.print_font_table) || 13,
+      print_font_summary: Number(form.print_font_summary) || 12,
+      print_width_summary_base: Number(form.print_width_summary_base) || 35,
+      print_coef_summary: form.print_coef_summary || {},
     })
     form.company_name = data.company_name
     form.director_position = data.director_position
@@ -285,10 +455,46 @@ async function save() {
     form.overtime_threshold = Number(data.overtime_threshold ?? 0)
     form.hr_manager_id = data.hr_manager_id ?? null
     form.security_specialist_id = data.security_specialist_id ?? null
+    form.print_font_fio = Number(data.print_font_fio ?? 17)
+    form.print_font_table = Number(data.print_font_table ?? 13)
+    form.print_font_summary = Number(data.print_font_summary ?? 12)
+    form.print_width_summary_base = Number(data.print_width_summary_base ?? 35)
+    form.print_coef_summary = data.print_coef_summary || {}
     original.value = { ...data }
     saved.value = true
   } catch (e) {
     error.value = e.response?.data?.detail || 'Не удалось сохранить настройки'
+  } finally {
+    saving.value = false
+  }
+}
+
+async function savePrintSettings() {
+  saving.value = true
+  error.value = ''
+  try {
+    const { data } = await api.put('/company-settings/', {
+      company_name: form.company_name,
+      director_position: form.director_position,
+      director_name: form.director_name,
+      overtime_threshold: Number(form.overtime_threshold) || 0,
+      hr_manager_id: form.hr_manager_id ?? null,
+      security_specialist_id: form.security_specialist_id ?? null,
+      print_font_fio: Number(form.print_font_fio) || 17,
+      print_font_table: Number(form.print_font_table) || 13,
+      print_font_summary: Number(form.print_font_summary) || 12,
+      print_width_summary_base: Number(form.print_width_summary_base) || 35,
+      print_coef_summary: form.print_coef_summary || {},
+    })
+    form.print_font_fio = Number(data.print_font_fio ?? 17)
+    form.print_font_table = Number(data.print_font_table ?? 13)
+    form.print_font_summary = Number(data.print_font_summary ?? 12)
+    form.print_width_summary_base = Number(data.print_width_summary_base ?? 35)
+    form.print_coef_summary = data.print_coef_summary || {}
+    original.value = { ...data }
+    saved.value = true
+  } catch (e) {
+    error.value = e.response?.data?.detail || 'Не удалось сохранить настройки печати'
   } finally {
     saving.value = false
   }
@@ -307,5 +513,25 @@ onMounted(() => {
   background: #f1f8e9;
   padding: 24px;
   min-height: 220px;
+}
+
+/* Разблокируем скролл для страницы настроек */
+:deep(.v-application .v-main) {
+  overflow: auto !important;
+}
+
+:deep(.v-application .v-container) {
+  overflow: visible !important;
+  min-height: auto !important;
+  height: auto !important;
+}
+
+:deep(.v-card) {
+  overflow: visible !important;
+  height: auto !important;
+}
+
+:deep(.v-col), :deep(.v-row) {
+  overflow: visible !important;
 }
 </style>
