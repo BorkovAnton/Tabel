@@ -348,9 +348,25 @@ onMounted(() => {
 
 <style scoped>
 .v-card {
-  transition: box-shadow 0.2s;
+  border: 2px solid #e0e0e0 !important;
+  border-radius: 12px !important;
+  transition: all 0.2s ease;
+  background: white;
+  margin-bottom: 20px;
 }
+
 .v-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  border-color: #2d5a3d !important;
+  box-shadow: 0 4px 12px rgba(45, 90, 61, 0.15) !important;
+  transform: translateY(-2px);
+}
+
+.v-card-text {
+  padding: 20px !important;
+}
+
+.v-card-actions {
+  border-top: 1px solid #f0f0f0 !important;
+  padding: 12px 20px !important;
 }
 </style>
