@@ -195,7 +195,7 @@ const deptItems = ref([])
 
 // ✅ Доступ к вкладкам сайта: ключ = путь страницы (совпадает с ALLOWED_PAGE_KEYS на бэкенде)
 const tabOptions = [
-  { title: 'Сводка', value: '/' },
+  { title: 'Сводка', value: '/news' },
   { title: 'Табель', value: '/tabels' },
   { title: 'Сотрудники', value: '/employees' },
   { title: 'Импорт', value: '/import' },
@@ -273,7 +273,7 @@ const ROLE_PERMISSIONS = {
 // null / [] => «все вкладки» (allTabs = true).
 const ROLE_TAB_PERMISSIONS = {
   admin: null,                                     // доступ ко всем вкладкам по роли
-  hr: ['/', '/tabels', '/employees', '/turnstile-fix', '/timesheet-report', '/all-passes', '/hours-report', '/dismissal-notes', '/documents'],
+  hr: ['/news', '/tabels', '/employees', '/turnstile-fix', '/timesheet-report', '/all-passes', '/hours-report', '/dismissal-notes', '/documents'],
   manager: ['/tabels', '/timesheet-report', '/all-passes'],
   inspector: ['/tabels', '/timesheet-report', '/all-passes', '/hours-report'],
   accountant: ['/tabels', '/hours-report', '/timesheet-report'],

@@ -33,6 +33,7 @@ const routes = [
   { path: '/hours-report', name: 'HoursReport', component: HoursReport, meta: { requiresAuth: true, requiresReport: true } },
 
   { path: '/', name: 'Home', component: Home },
+  { path: '/news', name: 'News', component: Home },
   { path: '/employees', name: 'Employees', component: Employees },
   // Импорт и расчёт табеля — служебные операции, только Администратор
   { path: '/import', name: 'Import', component: Import, meta: { requiresAuth: true, requiresAdmin: true } },
@@ -60,7 +61,7 @@ router.beforeEach((to) => {
   if (to.name === 'TabelFill') {
     const raw = Array.isArray(to.params.id) ? to.params.id[0] : to.params.id
     if (!/^\d+$/.test(String(raw))) {
-      return { name: 'Home' }
+      return { name: 'Tabels' }
     }
   }
 })
@@ -75,7 +76,7 @@ router.beforeEach((to) => {
     if (redirect && redirect !== '/login' && !redirect.startsWith('/login?')) {
       return redirect
     }
-    return { name: 'Home' }
+    return { path: auth.firstAvailablePage() || '/tabels' }
   }
   if (to.meta.requiresAuth && !token) {
     // Редирект на логин с сохранением целевого пути для возврата после входа

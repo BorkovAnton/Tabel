@@ -72,7 +72,7 @@ const router = useRouter()
 // Единственные дополнительные условия — авторизация (auth: true) и спец-право
 // can_manage_users для пункта «Пользователи» (новая система can_* флагов).
 const allNavItems = [
-  { title: 'Сводка', path: '/', icon: 'mdi-view-dashboard' },
+  { title: 'Сводка', path: '/news', icon: 'mdi-view-dashboard' },
   { title: 'Сотрудники', path: '/employees', icon: 'mdi-account-group' },
   { title: 'Импорт', path: '/import', icon: 'mdi-file-import', auth: true },
   { title: 'Расчёт событий', path: '/turnstile-fix', icon: 'mdi-calculator' },

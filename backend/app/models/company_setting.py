@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, Integer, String
+from sqlalchemy import ForeignKey, Integer, String, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -20,6 +20,15 @@ class CompanySetting(Base):
     # Порог переработки в минутах (общий для всех графиков).
     # Превышение нормы <= порога не считается сверхурочным. 0 = считать любую переработку.
     overtime_threshold: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    # ─── Настройки печати табелей ───
+    print_font_fio: Mapped[int] = mapped_column(Integer, nullable=False, default=17)
+    print_font_table: Mapped[int] = mapped_column(Integer, nullable=False, default=13)
+    print_font_summary: Mapped[int] = mapped_column(Integer, nullable=False, default=12)
+    print_width_summary_base: Mapped[int] = mapped_column(Integer, nullable=False, default=35)
+    # Коэффициенты ширины итоговых колонок: {"total_hours": 1.77, "fact_days": 1.0, ...}
+    # NULL = использовать дефолты. Тип JSON (Postgres сам мапит в JSONB)
+    print_coef_summary: Mapped[dict | None] = mapped_column(JSON, nullable=True, default=None)
 
     # ─── Роли согласования табеля ───
     # Начальник отдела кадров: проверяет табель после создателя.

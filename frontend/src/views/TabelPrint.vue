@@ -21,9 +21,15 @@
     <table class="t13-table">
       <colgroup>
         <col style="width: 30px" />
-        <col style="width: 154px" />
+        <col :style="{ width: printSettings.font_fio * 9 + 'px' }" />
         <col v-for="d in tabel.days_in_month" :key="'d'+d" />
-        <col v-for="col in printColumns" :key="'c'+col.key" :style="{ width: col.key === 'total_hours' ? '62px' : '40px' }" />
+        <col
+          v-for="col in printColumns"
+          :key="'c'+col.key"
+          :style="{
+            width: (printSettings.width_summary_base * (printSettings.coef_summary[col.key] || getDefaultCoef(col.key))) + 'px'
+          }"
+        />
       </colgroup>
       <thead>
         <!-- Первый уровень заголовков -->
@@ -170,6 +176,13 @@ const monthName = computed(() => {
 // Реквизиты шапки «УТВЕРЖДАЮ» — из настроек предприятия (если заданы),
 // иначе нейтральные значения по умолчанию.
 const settings = ref({})
+const printSettings = ref({
+  font_fio: 17,
+  font_table: 13,
+  font_summary: 12,
+  width_summary_base: 35,
+  coef_summary: {},
+})
 const companyName = computed(() => settings.value.company_name || 'ООО "ПОЛСПО"')
 const directorName = computed(() => settings.value.director_name || 'Д.Г. Щербицкий')
 const directorPosition = computed(() => settings.value.director_position || 'Генеральный директор')
@@ -400,10 +413,19 @@ async function loadTabel() {
   }
   tabel.value = tabelData
 
-  // Настройки предприятия — реквизиты шапки (не критично при ошибке)
+  // Настройки предприятия — реквизиты шапки + настройки печати
   try {
     const res = await api.get('/company-settings/')
-    settings.value = (res && res.data) || res || {}
+    const data = (res && res.data) || res || {}
+    settings.value = data
+    // Настройки печати табелей
+    printSettings.value = {
+      font_fio: Number(data.print_font_fio ?? 17),
+      font_table: Number(data.print_font_table ?? 13),
+      font_summary: Number(data.print_font_summary ?? 12),
+      width_summary_base: Number(data.print_width_summary_base ?? 35),
+      coef_summary: data.print_coef_summary || {},
+    }
   } catch (e) {
     /* используем значения по умолчанию */
   }
@@ -670,6 +692,28 @@ onBeforeUnmount(() => {
   window.removeEventListener('beforeprint', onBeforePrint)
   window.removeEventListener('afterprint', onAfterPrint)
 })
+
+// Коэффициенты по умолчанию (если не заданы в настройках)
+const DEFAULT_COEFS = {
+  total_hours: 1.77,
+  overtime_total: 1.2,
+  overtime_hours: 1.2,
+  night_hours: 1.0,
+  tariff_hours: 1.0,
+  fact_days: 1.0,
+  vacation: 1.0,
+  sick: 1.0,
+  admin_leave: 1.0,
+  weekend_holiday: 1.0,
+  other_absence: 1.0,
+  overtime_days: 1.0,
+  kdu_work_days: 1.0,
+  kdu_weekend_days: 1.0,
+}
+
+function getDefaultCoef(key) {
+  return DEFAULT_COEFS[key] ?? 1.0
+}
 </script>
 
 <style scoped>
@@ -864,9 +908,9 @@ onBeforeUnmount(() => {
    ФИКСИРОВАННАЯ ширина 30px («Итого часов» — 45px). Колонки дней получают
    всё оставшееся пространство (ширина считается в JS, inline-styles). */
 .col-summary-header {
-  width: 40px !important;
-  min-width: 40px !important;
-  max-width: 40px !important;
+  width: 35px !important;
+  min-width: 35px !important;
+  max-width: 35px !important;
   font-size: 9px !important;
   font-weight: bold;
   writing-mode: vertical-rl !important;  /* ✅ ВЕРТИКАЛЬНЫЙ текст */
@@ -881,9 +925,9 @@ onBeforeUnmount(() => {
 /* Итоговые ЯЧЕЙКИ — фиксированная ширина 30px (как заголовки), значения
    (часы/дни) всегда в одну строку, 13px по центру */
 .col-summary-cell {
-  width: 40px !important;
-  min-width: 40px !important;
-  max-width: 40px !important;
+  width: 35px !important;
+  min-width: 35px !important;
+  max-width: 35px !important;
   font-size: 12px !important;  /* Увеличенный шрифт */
   font-weight: 500;
   padding: 0 !important;       /* Без отступов */
@@ -1073,9 +1117,9 @@ onBeforeUnmount(() => {
 
   /* Итоговые колонки при печати — ВЕРТИКАЛЬНЫЕ заголовки, фиксированные ширины */
   .col-summary-header {
-    width: 40px !important;
-    min-width: 40px !important;
-    max-width: 40px !important;
+    width: 35px !important;
+    min-width: 35px !important;
+    max-width: 35px !important;
     writing-mode: vertical-rl !important;
     text-orientation: mixed !important;
     transform: rotate(180deg) !important;
@@ -1085,9 +1129,9 @@ onBeforeUnmount(() => {
   }
 
   .col-summary-cell {
-    width: 40px !important;
-    min-width: 40px !important;
-    max-width: 40px !important;
+    width: 35px !important;
+    min-width: 35px !important;
+    max-width: 35px !important;
     font-size: 12px !important;
     white-space: nowrap !important;
   }

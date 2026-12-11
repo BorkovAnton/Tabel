@@ -22,6 +22,12 @@ class CompanySettingsBase(BaseModel):
     # Роли согласования табеля (id пользователей; NULL — роль не назначена)
     hr_manager_id: Optional[int] = None
     security_specialist_id: Optional[int] = None
+    # Настройки печати табелей
+    print_font_fio: int = 17
+    print_font_table: int = 13
+    print_font_summary: int = 12
+    print_width_summary_base: int = 35
+    print_coef_summary: Optional[dict] = None
 
     @field_validator("company_name", "director_name", "director_position")
     @classmethod
@@ -134,6 +140,12 @@ def update_company_settings(payload: CompanySettingsUpdate,
     settings.overtime_threshold = payload.overtime_threshold
     settings.hr_manager_id = payload.hr_manager_id
     settings.security_specialist_id = payload.security_specialist_id
+    # Настройки печати
+    settings.print_font_fio = payload.print_font_fio
+    settings.print_font_table = payload.print_font_table
+    settings.print_font_summary = payload.print_font_summary
+    settings.print_width_summary_base = payload.print_width_summary_base
+    settings.print_coef_summary = payload.print_coef_summary
     db.commit()
     db.refresh(settings)
     return _settings_out(settings)
