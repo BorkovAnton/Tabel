@@ -79,7 +79,7 @@ export const auth = reactive({
   //  - администратор (role === 'admin') имеет доступ ко всем вкладкам;
   //  - если permissions не заданы (null/пусто), но есть роль — базовый доступ к табелям;
   //  - иначе — только вкладки из списка permissions ('/' даёт доступ ко всем вкладкам).
-  hasPermission(path) {
+hasPermission(path) {
     if (!this.user) return false
     if (this.user.role === 'admin') return true
     const perms = this.user.permissions
@@ -87,7 +87,10 @@ export const auth = reactive({
       // Если permissions пуст, но есть роль, даём базовый доступ к табелям
       return path === '/tabels' || path === '/' || path === ''
     }
-    return perms.includes(path) || perms.includes('/')
+    // Главная страница '/' доступна, если есть право '/news' (Сводка)
+    if (path === '/' || path === '') return perms.includes('/news')
+    // Обычная проверка: есть ли право на конкретный путь
+    return perms.includes(path)
   },
 
   // Обновить данные пользователя с сервера (например, после смены прав)
@@ -128,14 +131,14 @@ export const auth = reactive({
   firstAvailablePage() {
     if (!this.user) return null
     // Администратор по роли — доступ ко всем вкладкам
-    if (this.user.role === 'admin') return '/'
+    if (this.user.role === 'admin') return '/news'
     const perms = this.user.permissions
     if (!Array.isArray(perms) || perms.length === 0) {
       // Пустые permissions — базовая страница по умолчанию (совпадает с hasPermission)
       return '/tabels'
     }
     // Первая реально доступная страница ('/' даёт доступ ко всем вкладкам)
-    if (perms.includes('/')) return '/'
+    if (perms.includes('/news')) return '/news'
     return perms.find(p => typeof p === 'string' && p !== '/login') || '/'
   },
 
