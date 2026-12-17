@@ -16,90 +16,18 @@
     </div>
     
     <div v-else style="border: 1px solid #e0e0e0; border-radius: 4px; padding: 10px;">
-      <div v-for="dept in departments" :key="dept.id">
-        <!-- Родительское подразделение -->
-        <div 
-          style="display: flex; align-items: center; padding: 10px; cursor: pointer; border-bottom: 1px solid #f0f0f0;"
-          @mouseenter="$event.currentTarget.style.backgroundColor = '#f5f5f5'"
-          @mouseleave="$event.currentTarget.style.backgroundColor = 'transparent'"
-        >
-          <span 
-            v-if="dept.children && dept.children.length > 0"
-            @click.stop="toggleExpand(dept)"
-            style="margin-right: 8px; cursor: pointer; width: 20px;"
-          >
-            {{ dept.expanded ? '▼' : '▶' }}
-          </span>
-          <span v-else style="width: 20px; display: inline-block;"></span>
-          
-          <span style="margin-right: 8px;">📁</span>
-          
-          <div style="flex-grow: 1;">
-            <strong>{{ dept.name }}</strong>
-            <span style="color: gray; margin-left: 8px;">({{ dept.employee_count }} сотр.)</span>
-          </div>
-          
-          <button 
-            @click.stop="openEditDialog(dept)"
-            style="background: none; border: none; cursor: pointer; margin-right: 8px; font-size: 16px;"
-            title="Редактировать"
-          >
-            ✏️
-          </button>
-          <button 
-            @click.stop="confirmDelete(dept)"
-            style="background: none; border: none; cursor: pointer; font-size: 16px;"
-            title="Удалить"
-          >
-            🗑️
-          </button>
-        </div>
-        
-        <!-- Дочерние подразделения -->
-        <div v-if="dept.expanded && dept.children && dept.children.length > 0" style="margin-left: 40px;">
-          <div 
-            v-for="child in dept.children" 
-            :key="child.id"
-            style="display: flex; align-items: center; padding: 10px; cursor: pointer; border-bottom: 1px solid #f0f0f0;"
-            @mouseenter="$event.currentTarget.style.backgroundColor = '#f5f5f5'"
-            @mouseleave="$event.currentTarget.style.backgroundColor = 'transparent'"
-          >
-            <span 
-              v-if="child.children && child.children.length > 0"
-              @click.stop="toggleExpand(child)"
-              style="margin-right: 8px; cursor: pointer; width: 20px;"
-            >
-              {{ child.expanded ? '▼' : '▶' }}
-            </span>
-            <span v-else style="width: 20px; display: inline-block;"></span>
-            
-            <span style="margin-right: 8px;">📁</span>
-            
-            <div style="flex-grow: 1;">
-              <strong>{{ child.name }}</strong>
-              <span style="color: gray; margin-left: 8px;">({{ child.employee_count }} сотр.)</span>
-            </div>
-            
-            <button 
-              @click.stop="openEditDialog(child)"
-              style="background: none; border: none; cursor: pointer; margin-right: 8px; font-size: 16px;"
-              title="Редактировать"
-            >
-              ✏️
-            </button>
-            <button 
-              @click.stop="confirmDelete(child)"
-              style="background: none; border: none; cursor: pointer; font-size: 16px;"
-              title="Удалить"
-            >
-              🗑️
-            </button>
-          </div>
-        </div>
-      </div>
+      <TreeNode
+        v-for="dept in departments"
+        :key="dept.id"
+        :node="dept"
+        :depth="0"
+        @toggle="toggleExpand"
+        @edit="openEditDialog"
+        @delete="confirmDelete"
+      />
     </div>
 
-    <!-- Диалог добавления/редактирования -->
+    <!-- Диалог<!-- Диалог добавления/редактирования -->
     <div v-if="dialog" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000;">
       <div style="background: white; padding: 30px; border-radius: 8px; min-width: 400px;">
         <h2 style="margin-top: 0;">{{ isEdit ? 'Редактировать' : 'Добавить' }} подразделение</h2>
@@ -171,6 +99,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import api from '../api'
+import TreeNode from '../components/TreeNode.vue'
 
 const loading = ref(false)
 const saving = ref(false)
