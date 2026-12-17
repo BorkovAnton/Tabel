@@ -31,6 +31,7 @@ router = APIRouter(prefix="/employees", tags=["Employees"])
 def get_employees(
     skip: int = 0,
     limit: int = 3000,
+    department_id: Optional[int] = Query(None, description="Фильтр по подразделению"),
     search: Optional[str] = Query(None, description="Поиск по ФИО / таб. номеру / подразделению"),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
@@ -48,6 +49,10 @@ def get_employees(
     видят всех.
     """
     query = db.query(Employee)
+
+    # Фильтрация по конкретному подразделению (если передан department_id)
+    if department_id is not None:
+        query = query.filter(Employee.department_id == department_id)
 
     # Ограничение по доступным подразделениям (для пользователей без полного доступа)
     allowed = allowed_department_id_set(current_user, db)
