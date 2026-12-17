@@ -46,6 +46,7 @@
     </v-card>
 
     <v-data-table
+      :items-per-page="50"
       :headers="headers"
       :items="filteredTabels"
       :loading="loading"
@@ -185,7 +186,7 @@ const headers = [
 //  - «Все месяцы» (null) не фильтрует; пустой год тоже.
 const tabels = ref([])
 const loading = ref(false)
-const filterMonth = ref(null)
+const filterMonth = ref(new Date().getMonth() + 1)
 const filterYear = ref(new Date().getFullYear())
 
 const now = new Date()
