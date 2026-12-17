@@ -24,6 +24,7 @@
         @toggle="toggleExpand"
         @edit="openEditDialog"
         @delete="confirmDelete"
+        @employees-changed="onEmployeesChanged"
       />
     </div>
 
@@ -112,6 +113,11 @@ const isEdit = ref(false)
 const selectedDepartment = ref(null)
 const departmentName = ref('')
 const parentId = ref(null)
+
+function onEmployeesChanged(node) {
+  // Перезагружаем дерево, чтобы обновить счётчики сотрудников
+  loadDepartments()
+}
 
 function toggleExpand(dept) {
   dept.expanded = !dept.expanded

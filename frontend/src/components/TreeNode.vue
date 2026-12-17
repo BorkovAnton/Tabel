@@ -31,6 +31,13 @@
       </div>
 
       <button
+        @click.stop="showEmployees = !showEmployees"
+        style="background: none; border: none; cursor: pointer; margin-right: 8px; font-size: 16px;"
+        title="Показать сотрудников"
+      >
+        👥
+      </button>
+      <button
         @click.stop="$emit('edit', node)"
         style="background: none; border: none; cursor: pointer; margin-right: 8px; font-size: 16px;"
         title="Редактировать"
@@ -44,6 +51,14 @@
       >
         🗑️
       </button>
+    </div>
+
+    <!-- Список сотрудников -->
+    <div v-if="showEmployees">
+      <EmployeeList
+        :department-id="node.id"
+        @updated="$emit('employees-changed', node)"
+      />
     </div>
 
     <!-- Дочерние узлы (рекурсия) -->
@@ -63,13 +78,15 @@
 
 <script setup>
 import { ref } from 'vue'
+import EmployeeList from './EmployeeList.vue'
 
 defineProps({
   node: { type: Object, required: true },
   depth: { type: Number, default: 0 }
 })
 
-defineEmits(['toggle', 'edit', 'delete'])
+defineEmits(['toggle', 'edit', 'delete', 'employees-changed'])
 
 const hover = ref(false)
+const showEmployees = ref(false)
 </script>
