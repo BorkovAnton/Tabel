@@ -17,7 +17,7 @@
           append-icon="mdi-magnify"
           clearable
           hide-details
-          @update:model-value="onEmpSearch"
+         
         >
           <template #append><v-icon @click="loadDocuments">mdi-magnify</v-icon></template>
         </v-text-field>
@@ -81,10 +81,10 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-if="!docs.length">
+        <tr v-if="!filteredDocs.length">
           <td colspan="8" class="text-center text-grey py-6">Нет документов за выбранный месяц</td>
         </tr>
-        <tr v-for="d in docs" :key="d.id" :class="{ 'text-grey': !d.is_active }">
+        <tr v-for="d in filteredDocs" :key="d.id" :class="{ 'text-grey': !d.is_active }">
           <td>{{ d.employee_full_name }}<div class="text-caption text-grey">Таб. {{ d.employee_tab_number }}</div></td>
           <td><v-chip size="x-small" label :color="chipColor(d)">{{ docTypeLabel(d.doc_type) }}</v-chip></td>
           <td class="text-no-wrap">{{ fmtDate(d.start_date) }} — {{ fmtDate(d.end_date) }}</td>
@@ -313,6 +313,17 @@ function docTypeLabel(v) {
 }
 
 const docs = ref([])
+
+// Интерактивный поиск по сотруднику: чем больше вводишь — тем точнее
+const filteredDocs = computed(() => {
+  const q = String(searchEmp.value || '').trim().toLowerCase()
+  if (!q) return docs.value
+  return docs.value.filter(d => {
+    const name = String(d.employee_full_name || '').toLowerCase()
+    const tab = String(d.employee_tab_number || '').toLowerCase()
+    return name.includes(q) || tab.includes(q)
+  })
+})
 const employees = ref([])
 const timeCodes = ref([])
 const filterType = ref(null)
