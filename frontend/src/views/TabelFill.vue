@@ -320,6 +320,7 @@
                 <th style="width: 80px;">Код</th>
                 <th>Наименование</th>
                 <th style="width: 60px;">Цвет</th>
+                <th style="width: 60px;">Мой цвет</th>
                 <th style="width: 90px;">Часов день</th>
                 <th style="width: 90px;">Часов ночь</th>
                 <th style="width: 90px;" title="Часы берутся из нормы графика работы на конкретный день">По графику</th>
@@ -335,6 +336,23 @@
                 <td class="text-center">
                   <span v-if="c.color" class="code-swatch" :style="{ background: c.color }"></span>
                   <span v-else class="text-grey">—</span>
+                </td>
+                <td class="text-center">
+                  <span 
+                    v-if="userCodeColors[c.code]" 
+                    class="code-swatch" 
+                    :style="{ background: userCodeColors[c.code] }"
+                    @click="openColorPicker(c.code)"
+                    style="cursor: pointer;"
+                    title="Кликни для изменения"
+                  ></span>
+                  <span 
+                    v-else 
+                    class="text-grey"
+                    @click="openColorPicker(c.code)"
+                    style="cursor: pointer;"
+                    title="Кликни для выбора цвета"
+                  >+</span>
                 </td>
                 <td class="text-center">{{ c.hours_day }}</td>
                 <td class="text-center">{{ c.hours_night }}</td>
@@ -871,6 +889,22 @@
     v-model="showPrintSettings"
     @saved="onPrintSettingsSaved"
   />
+
+    <!-- Диалог выбора цвета -->
+    <v-dialog v-model="colorPickerDialog" max-width="320" persistent>
+      <v-card>
+        <v-card-title class="text-subtitle-1">Цвет для кода «{{ colorPickerCode }}»</v-card-title>
+        <v-card-text class="d-flex flex-column align-center">
+          <v-color-picker v-model="colorPickerValue" hide-inputs show-swatches />
+        </v-card-text>
+        <v-card-actions>
+          <v-btn variant="text" color="error" @click="deleteCodeColor">Сбросить</v-btn>
+          <v-spacer />
+          <v-btn variant="text" @click="colorPickerDialog = false">Отмена</v-btn>
+          <v-btn color="primary" @click="saveCodeColor">Сохранить</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 </template>
 
 <script setup>
@@ -895,7 +929,27 @@ const monthNames = ['Январь','Февраль','Март','Апрель','�
 
 const tabel = ref(null)
 const timeCodes = ref([])
-const codeColorMap = computed(() => buildCodeColorMap(timeCodes.value))
+const userCodeColors = ref({})
+const colorPickerDialog = ref(false)
+const colorPickerCode = ref('')
+const colorPickerValue = ref('#000000')
+const codeColorMap = computed(() => {
+  const map = buildCodeColorMap(timeCodes.value)
+  // Персональные цвета пользователя перезаписывают справочник.
+  // ВАЖНО: buildCodeColorMap и cellColor нормализуют ключ через
+  // String(code).trim().toLowerCase(), поэтому вставляем персональный
+  // цвет под тем же нормализованным ключом (иначе буквенные коды
+  // типа "O"/"K" не совпадут с иском "o"/"k").
+  if (userCodeColors.value) {
+    for (const [code, color] of Object.entries(userCodeColors.value)) {
+      if (!color) continue
+      const norm = String(code).trim().toLowerCase()
+      map[norm] = color
+      map[code] = color  // на случай, если где-то ищут по сырому ключу
+    }
+  }
+  return map
+})
 
 // ─── Согласование табеля (workflow: draft → hr_approved → fully_approved) ───
 const approvalSettings = ref({})       // company_settings (hr_manager_id / security_specialist_id)
@@ -2370,10 +2424,47 @@ function onWindowUnload() {
 }
 window.addEventListener('beforeunload', onWindowUnload)
 
+
+function openColorPicker(code) {
+  colorPickerCode.value = code
+  colorPickerValue.value = userCodeColors.value[code] || '#000000'
+  colorPickerDialog.value = true
+}
+
+async function saveCodeColor() {
+  userCodeColors.value[colorPickerCode.value] = colorPickerValue.value
+  colorPickerDialog.value = false
+  // Сохраняем в пользовательские настройки
+  try {
+    await api.put('/api/user-print-settings/', {
+      code_colors: userCodeColors.value
+    })
+  } catch (e) {
+    console.error('Ошибка сохранения цвета:', e)
+  }
+}
+
+async function loadUserCodeColors() {
+  try {
+    const { data } = await api.get('/api/user-print-settings/')
+    userCodeColors.value = data.code_colors || {}
+  } catch (e) {
+    console.error('Ошибка загрузки цветов:', e)
+  }
+}
+
 onMounted(async () => {
   await Promise.all([loadTabel(), loadCodes(), loadApprovalContext()])
+  await loadUserCodeColors()
   await loadEmployees()
 })
+
+function deleteCodeColor() {
+  delete userCodeColors.value[colorPickerCode.value]
+  colorPickerDialog.value = false
+  api.put('/api/user-print-settings/', { code_colors: userCodeColors.value }).catch(() => {})
+}
+
 </script>
 
 <style scoped>
