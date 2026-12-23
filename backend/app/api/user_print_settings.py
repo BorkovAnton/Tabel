@@ -54,13 +54,13 @@ def update_settings(
 ):
     """Обновить настройки печати текущего пользователя."""
     # Валидация: нельзя сохранить пустой список
-    if not payload.selected_columns:
-        raise HTTPException(status_code=400, detail="Выберите хотя бы одну колонку")
+    # selected_columns опционален — можно сохранять только code_colors
 
     # Валидация: только допустимые колонки
-    for col in payload.selected_columns:
-        if col not in ALL_COLUMNS:
-            raise HTTPException(status_code=400, detail=f"Недопустимая колонка: {col}")
+    if payload.selected_columns:
+        for col in payload.selected_columns:
+            if col not in ALL_COLUMNS:
+                raise HTTPException(status_code=400, detail=f"Недопустимая колонка: {col}")
 
     settings = db.query(UserPrintSettings).filter(
         UserPrintSettings.user_id == current_user.id
@@ -69,11 +69,15 @@ def update_settings(
     if not settings:
         settings = UserPrintSettings(
             user_id=current_user.id,
-            selected_columns=payload.selected_columns
+            selected_columns=payload.selected_columns or ALL_COLUMNS,
+            code_colors=payload.code_colors
         )
         db.add(settings)
     else:
-        settings.selected_columns = payload.selected_columns
+        if payload.selected_columns is not None:
+            settings.selected_columns = payload.selected_columns
+    if payload.code_colors is not None:
+        settings.code_colors = payload.code_colors
         settings.updated_at = datetime.utcnow()
 
     db.commit()
