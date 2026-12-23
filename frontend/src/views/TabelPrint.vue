@@ -871,13 +871,11 @@ function getDefaultCoef(key) {
   height: auto !important;
   line-height: 0.9 !important; /* Минимальная высота строки */
   font-size: 15px !important;
-  font-weight: bold;
   white-space: nowrap !important; /* Значение всегда в одну строку */
 }
 
 .day-hours-only {
   font-size: 15px !important;  /* Увеличенный шрифт */
-  font-weight: bold;
   line-height: 0.9 !important; /* Минимальная высота строки */
   color: #000;
   text-align: center;
