@@ -16,3 +16,8 @@ backend/app.db
 .vscode/
 
 .env
+
+"fix_*.py" | Out-File -Append .gitignore
+"add_*.py" | Out-File -Append .gitignore
+"check_*.py" | Out-File -Append .gitignore
+"diag_*.py" | Out-File -Append .gitignore

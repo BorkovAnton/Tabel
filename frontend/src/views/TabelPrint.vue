@@ -18,7 +18,7 @@
     </div>
 
     <!-- Таблица -->
-    <table class="t13-table">
+    <table class="t13-table" :style="{ '--zebra-color': printSettings.zebra_color }">
       <colgroup>
         <col style="width: 30px" />
         <col :style="{ width: printSettings.font_fio * 9 + 'px' }" />
@@ -423,6 +423,7 @@ async function loadTabel() {
       font_fio: Number(data.print_font_fio ?? 17),
       font_table: Number(data.print_font_table ?? 13),
       font_summary: Number(data.print_font_summary ?? 12),
+      zebra_color: data.print_zebra_color || '#a3a1a1',
       width_summary_base: Number(data.print_width_summary_base ?? 35),
       coef_summary: data.print_coef_summary || {},
     }
@@ -1198,7 +1199,7 @@ function getDefaultCoef(key) {
 
 /* Чередование фона строк (zebra striping) для удобства проверки */
 .t13-table tbody tr:nth-child(even) td {
-  background-color: #a3a1a1 !important;
+  background-color: var(--zebra-color, #a3a1a1) !important;
 }
 
 .t13-table tbody tr:nth-child(odd) td {

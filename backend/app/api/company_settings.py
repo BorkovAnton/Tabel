@@ -28,6 +28,7 @@ class CompanySettingsBase(BaseModel):
     print_font_summary: int = 12
     print_width_summary_base: int = 35
     print_coef_summary: Optional[dict] = None
+    print_zebra_color: str = "#a3a1a1"
 
     @field_validator("company_name", "director_name", "director_position")
     @classmethod
@@ -146,6 +147,7 @@ def update_company_settings(payload: CompanySettingsUpdate,
     settings.print_font_summary = payload.print_font_summary
     settings.print_width_summary_base = payload.print_width_summary_base
     settings.print_coef_summary = payload.print_coef_summary
+    settings.print_zebra_color = payload.print_zebra_color
     db.commit()
     db.refresh(settings)
     return _settings_out(settings)

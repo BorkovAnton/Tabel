@@ -29,6 +29,8 @@ class CompanySetting(Base):
     # Коэффициенты ширины итоговых колонок: {"total_hours": 1.77, "fact_days": 1.0, ...}
     # NULL = использовать дефолты. Тип JSON (Postgres сам мапит в JSONB)
     print_coef_summary: Mapped[dict | None] = mapped_column(JSON, nullable=True, default=None)
+    # Цвет фона чётных строк (зебра) в печатной форме Т-13
+    print_zebra_color: Mapped[str] = mapped_column(String(20), nullable=False, default="#a3a1a1")
 
     # ─── Роли согласования табеля ───
     # Начальник отдела кадров: проверяет табель после создателя.

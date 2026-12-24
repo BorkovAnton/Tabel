@@ -197,6 +197,11 @@
           <!-- Настройки печати табелей -->
           <v-card class="pa-4 mt-4" elevation="2">
             <v-card-title class="px-0 pt-0">Настройки печати табелей</v-card-title>
+            <div class="d-flex align-center mb-3" style="gap:12px;">
+              <span class="text-body-2">Цвет зебры (чётные строки):</span>
+              <input type="color" v-model="form.print_zebra_color" style="width:48px;height:32px;border:none;cursor:pointer;background:none;" />
+              <span class="text-caption text-grey">{{ form.print_zebra_color }}</span>
+            </div>
             <v-card-subtitle class="px-0 pb-3">
               Размеры шрифтов и ширины колонок в печатной форме Т-13.
               Дни месяца распределяются автоматически на оставшееся место.
@@ -364,6 +369,7 @@ const form = reactive({
   print_font_summary: 12,
   print_width_summary_base: 35,
   print_coef_summary: {},
+  print_zebra_color: '#a3a1a1',
 })
 
 // Пользователи для выбора ролей согласования (список доступен всем авторизованным)
@@ -395,7 +401,7 @@ const isDirty = computed(() => {
     Number(form.print_font_table) !== Number(original.value.print_font_table ?? 13) ||
     Number(form.print_font_summary) !== Number(original.value.print_font_summary ?? 12) ||
     Number(form.print_width_summary_base) !== Number(original.value.print_width_summary_base ?? 35) ||
-    JSON.stringify(form.print_coef_summary || {}) !== JSON.stringify(original.value.print_coef_summary || {})
+    JSON.stringify(form.print_coef_summary || {}) !== JSON.stringify(original.value.print_coef_summary || {}) || form.print_zebra_color !== (original.value.print_zebra_color ?? '#a3a1a1')
   )
 })
 
@@ -415,6 +421,7 @@ async function load() {
     form.print_font_summary = Number(data.print_font_summary ?? 12)
     form.print_width_summary_base = Number(data.print_width_summary_base ?? 35)
     form.print_coef_summary = data.print_coef_summary || {}
+    form.print_zebra_color = data.print_zebra_color || '#a3a1a1'
     original.value = { ...data }
   } catch (e) {
     error.value = e.response?.data?.detail || 'Не удалось загрузить настройки'
@@ -448,6 +455,7 @@ async function save() {
       print_font_summary: Number(form.print_font_summary) || 12,
       print_width_summary_base: Number(form.print_width_summary_base) || 35,
       print_coef_summary: form.print_coef_summary || {},
+      print_zebra_color: form.print_zebra_color || '#a3a1a1',
     })
     form.company_name = data.company_name
     form.director_position = data.director_position
@@ -460,6 +468,7 @@ async function save() {
     form.print_font_summary = Number(data.print_font_summary ?? 12)
     form.print_width_summary_base = Number(data.print_width_summary_base ?? 35)
     form.print_coef_summary = data.print_coef_summary || {}
+    form.print_zebra_color = data.print_zebra_color || '#a3a1a1'
     original.value = { ...data }
     saved.value = true
   } catch (e) {
@@ -485,12 +494,14 @@ async function savePrintSettings() {
       print_font_summary: Number(form.print_font_summary) || 12,
       print_width_summary_base: Number(form.print_width_summary_base) || 35,
       print_coef_summary: form.print_coef_summary || {},
+      print_zebra_color: form.print_zebra_color || '#a3a1a1',
     })
     form.print_font_fio = Number(data.print_font_fio ?? 17)
     form.print_font_table = Number(data.print_font_table ?? 13)
     form.print_font_summary = Number(data.print_font_summary ?? 12)
     form.print_width_summary_base = Number(data.print_width_summary_base ?? 35)
     form.print_coef_summary = data.print_coef_summary || {}
+    form.print_zebra_color = data.print_zebra_color || '#a3a1a1'
     original.value = { ...data }
     saved.value = true
   } catch (e) {
