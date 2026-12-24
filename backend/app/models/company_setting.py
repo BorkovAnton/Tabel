@@ -33,6 +33,8 @@ class CompanySetting(Base):
     print_zebra_color: Mapped[str] = mapped_column(String(20), nullable=False, default="#a3a1a1")
     # Коэффициент ширины колонки ФИО в печатной форме (умножается на размер шрифта)
     print_width_fio_coef: Mapped[float] = mapped_column(Float, nullable=False, default=9.0)
+    # Коэффициент высоты строк сотрудников в печатной форме (шапка и ИТОГО не меняются)
+    print_row_height_coef: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
 
     # ─── Роли согласования табеля ───
     # Начальник отдела кадров: проверяет табель после создателя.

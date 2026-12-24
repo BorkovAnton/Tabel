@@ -30,6 +30,7 @@ class CompanySettingsBase(BaseModel):
     print_coef_summary: Optional[dict] = None
     print_zebra_color: str = "#a3a1a1"
     print_width_fio_coef: float = 9.0
+    print_row_height_coef: float = 1.0
 
     @field_validator("company_name", "director_name", "director_position")
     @classmethod
@@ -150,6 +151,7 @@ def update_company_settings(payload: CompanySettingsUpdate,
     settings.print_coef_summary = payload.print_coef_summary
     settings.print_zebra_color = payload.print_zebra_color
     settings.print_width_fio_coef = payload.print_width_fio_coef
+    settings.print_row_height_coef = payload.print_row_height_coef
     db.commit()
     db.refresh(settings)
     return _settings_out(settings)

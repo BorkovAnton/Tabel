@@ -53,7 +53,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(row, idx) in tabel.entries" :key="row.employee_id">
+        <tr v-for="(row, idx) in tabel.entries" :key="row.employee_id" :style="{ height: printSettings.row_height_coef * 20 + 'px' }">
           <td class="col-num">{{ idx + 1 }}</td>
           <td class="col-fio">{{ formatShortName(row.full_name) }}</td>
 
@@ -183,6 +183,7 @@ const printSettings = ref({
   width_summary_base: 35,
   coef_summary: {},
   width_fio_coef: 9,
+  row_height_coef: 1,
 })
 const companyName = computed(() => settings.value.company_name || 'ООО "ПОЛСПО"')
 const directorName = computed(() => settings.value.director_name || 'Д.Г. Щербицкий')
@@ -426,6 +427,7 @@ async function loadTabel() {
       font_summary: Number(data.print_font_summary ?? 12),
       zebra_color: data.print_zebra_color || '#a3a1a1',
       width_fio_coef: Number(data.print_width_fio_coef ?? 9),
+      row_height_coef: Number(data.print_row_height_coef ?? 1),
       width_summary_base: Number(data.print_width_summary_base ?? 35),
       coef_summary: data.print_coef_summary || {},
     }
