@@ -902,7 +902,6 @@ function getDefaultCoef(key) {
 .cell-weekend .day-hours-only,
 .cell-holiday .day-hours-only {
   font-size: var(--table-font, 15px) !important;
-  font-weight: bold;
 }
 
 /* ИТОГОВЫЕ КОЛОНКИ — ВЕРТИКАЛЬНЫЕ заголовки (как в оригинальной форме Т-13),
