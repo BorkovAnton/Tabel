@@ -18,7 +18,7 @@
     </div>
 
     <!-- Таблица -->
-    <table class="t13-table" :style="{ '--zebra-color': printSettings.zebra_color }">
+    <table class="t13-table" :style="{ '--zebra-color': printSettings.zebra_color, '--fio-font': printSettings.font_fio + 'px', '--table-font': printSettings.font_table + 'px', '--summary-font': printSettings.font_summary + 'px' }">
       <colgroup>
         <col style="width: 30px" />
         <col :style="{ width: printSettings.font_fio * printSettings.width_fio_coef + 'px' }" />
@@ -777,7 +777,7 @@ function getDefaultCoef(key) {
 }
 
 .t13-subtitle {
-  font-size: 12px;
+  font-size: var(--summary-font, 12px);
   font-weight: normal;
   margin-bottom: 10px;         /* Уменьшили с 15px */
 }
@@ -808,7 +808,7 @@ function getDefaultCoef(key) {
   width: 25px !important;      /* ФИКСИРОВАННАЯ ширина */
   min-width: 25px !important;
   max-width: 25px !important;
-  font-size: 17px !important;  /* Увеличенный шрифт */
+  font-size: var(--fio-font, 17px) !important;  /* Увеличенный шрифт */
   font-weight: bold;
   line-height: 0.9 !important;
 }
@@ -827,14 +827,14 @@ function getDefaultCoef(key) {
   overflow: hidden;                /* Обрезка сверх max-width */
   text-overflow: ellipsis;         /* Многоточие при переполнении */
   text-align: left !important;     /* Выравнивание по левому краю */
-  font-size: 17px !important;      /* Увеличенный шрифт */
+  font-size: var(--fio-font, 17px) !important;      /* Увеличенный шрифт */
   font-weight: 500;
   line-height: 0.9 !important;
 }
 
 .col-days-header {
   font-weight: bold;
-  font-size: 17px;             /* Увеличенный шрифт */
+  font-size: var(--fio-font, 17px);             /* Увеличенный шрифт */
 }
 
 /* Колонки дней: ширина задаётся ЧЕРЕЗ INLINE-STYLES из JavaScript
@@ -842,7 +842,7 @@ function getDefaultCoef(key) {
    ширину, равномерно заполняющую оставшееся после №/ФИО/Таб.№/итогов
    пространство таблицы. Здесь только минимум и компактные отступы. */
 .col-day-header {  /* Компактно */
-  font-size: 15px !important;  /* Увеличенный шрифт */
+  font-size: var(--table-font, 15px) !important;  /* Увеличенный шрифт */
   line-height: 0.9 !important; /* Минимальная высота */
   padding: 0 !important;       /* Без отступов — компактно */
   height: auto !important;
@@ -873,12 +873,12 @@ function getDefaultCoef(key) {
   margin: 0 !important;
   height: auto !important;
   line-height: 0.9 !important; /* Минимальная высота строки */
-  font-size: 15px !important;
+  font-size: var(--table-font, 15px) !important;
   white-space: nowrap !important; /* Значение всегда в одну строку */
 }
 
 .day-hours-only {
-  font-size: 15px !important;  /* Увеличенный шрифт */
+  font-size: var(--table-font, 15px) !important;  /* Увеличенный шрифт */
   line-height: 0.9 !important; /* Минимальная высота строки */
   color: #000;
   text-align: center;
@@ -901,7 +901,7 @@ function getDefaultCoef(key) {
 /* Выходные и праздники — такой же компактный крупный шрифт */
 .cell-weekend .day-hours-only,
 .cell-holiday .day-hours-only {
-  font-size: 15px !important;
+  font-size: var(--table-font, 15px) !important;
   font-weight: bold;
 }
 
@@ -929,7 +929,7 @@ function getDefaultCoef(key) {
   width: 35px !important;
   min-width: 35px !important;
   max-width: 35px !important;
-  font-size: 12px !important;  /* Увеличенный шрифт */
+  font-size: var(--summary-font, 12px) !important;  /* Увеличенный шрифт */
   font-weight: 500;
   padding: 0 !important;       /* Без отступов */
   line-height: 0.9 !important;
@@ -960,7 +960,7 @@ function getDefaultCoef(key) {
 .col-total-label {
   text-align: right;
   padding-right: 6px !important;
-  font-size: 17px;             /* Увеличенный шрифт */
+  font-size: var(--fio-font, 17px);             /* Увеличенный шрифт */
   letter-spacing: 2px;
 }
 
@@ -1078,7 +1078,7 @@ function getDefaultCoef(key) {
   }
 
   .t13-table {
-    font-size: 17px !important;  /* ЕДИНЫЙ РАЗМЕР при печати */
+    font-size: var(--fio-font, 17px) !important;  /* ЕДИНЫЙ РАЗМЕР при печати */
     line-height: 0.9 !important;
     /* table-layout управляется через colgroup */
   }
@@ -1133,7 +1133,7 @@ function getDefaultCoef(key) {
     width: 35px !important;
     min-width: 35px !important;
     max-width: 35px !important;
-    font-size: 12px !important;
+    font-size: var(--summary-font, 12px) !important;
     white-space: nowrap !important;
   }
 
