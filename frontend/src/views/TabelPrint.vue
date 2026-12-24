@@ -21,7 +21,7 @@
     <table class="t13-table" :style="{ '--zebra-color': printSettings.zebra_color }">
       <colgroup>
         <col style="width: 30px" />
-        <col :style="{ width: printSettings.font_fio * 9 + 'px' }" />
+        <col :style="{ width: printSettings.font_fio * printSettings.width_fio_coef + 'px' }" />
         <col v-for="d in tabel.days_in_month" :key="'d'+d" />
         <col
           v-for="col in printColumns"
@@ -182,6 +182,7 @@ const printSettings = ref({
   font_summary: 12,
   width_summary_base: 35,
   coef_summary: {},
+  width_fio_coef: 9,
 })
 const companyName = computed(() => settings.value.company_name || 'ООО "ПОЛСПО"')
 const directorName = computed(() => settings.value.director_name || 'Д.Г. Щербицкий')
@@ -424,6 +425,7 @@ async function loadTabel() {
       font_table: Number(data.print_font_table ?? 13),
       font_summary: Number(data.print_font_summary ?? 12),
       zebra_color: data.print_zebra_color || '#a3a1a1',
+      width_fio_coef: Number(data.print_width_fio_coef ?? 9),
       width_summary_base: Number(data.print_width_summary_base ?? 35),
       coef_summary: data.print_coef_summary || {},
     }

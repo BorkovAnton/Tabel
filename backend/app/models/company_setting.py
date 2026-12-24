@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, Integer, String, JSON
+from sqlalchemy import ForeignKey, Integer, String, JSON, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -31,6 +31,8 @@ class CompanySetting(Base):
     print_coef_summary: Mapped[dict | None] = mapped_column(JSON, nullable=True, default=None)
     # Цвет фона чётных строк (зебра) в печатной форме Т-13
     print_zebra_color: Mapped[str] = mapped_column(String(20), nullable=False, default="#a3a1a1")
+    # Коэффициент ширины колонки ФИО в печатной форме (умножается на размер шрифта)
+    print_width_fio_coef: Mapped[float] = mapped_column(Float, nullable=False, default=9.0)
 
     # ─── Роли согласования табеля ───
     # Начальник отдела кадров: проверяет табель после создателя.
