@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, Integer, String, JSON, Float
+from sqlalchemy import ForeignKey, Integer, String, JSON, Float, Boolean
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -35,6 +35,12 @@ class CompanySetting(Base):
     print_width_fio_coef: Mapped[float] = mapped_column(Float, nullable=False, default=9.0)
     # Коэффициент высоты строк сотрудников в печатной форме (шапка и ИТОГО не меняются)
     print_row_height_coef: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
+    # Включить/выключить зебру (чётные строки)
+    print_zebra_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Цвет подсветки выходных дней
+    print_weekend_color: Mapped[str] = mapped_column(String(20), nullable=False, default="#f0f0f0")
+    # Включить/выключить подсветку выходных
+    print_weekend_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
     # ─── Роли согласования табеля ───
     # Начальник отдела кадров: проверяет табель после создателя.

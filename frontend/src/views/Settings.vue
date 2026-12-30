@@ -202,6 +202,24 @@
               <input type="color" v-model="form.print_zebra_color" style="width:48px;height:32px;border:none;cursor:pointer;background:none;" />
               <span class="text-caption text-grey">{{ form.print_zebra_color }}</span>
             </div>
+            <v-checkbox
+              v-model="form.print_zebra_enabled"
+              label="Включить зебру (чётные строки)"
+              density="compact"
+              hide-details
+              class="mt-2"
+            />
+            <div class="d-flex align-center mb-3" style="gap:12px;">
+              <span class="text-body-2">Цвет выходных:</span>
+              <input type="color" v-model="form.print_weekend_color" style="width:48px;height:32px;border:none;cursor:pointer;background:none;" />
+              <span class="text-caption text-grey">{{ form.print_weekend_color }}</span>
+            </div>
+            <v-checkbox
+              v-model="form.print_weekend_enabled"
+              label="Включить подсветку выходных"
+              density="compact"
+              hide-details
+            />
             <v-text-field
               v-model.number="form.print_width_fio_coef"
               label="Коэффициент ширины колонки ФИО"
@@ -402,6 +420,9 @@ const form = reactive({
   print_zebra_color: '#a3a1a1',
   print_width_fio_coef: 9,
   print_row_height_coef: 1,
+  print_zebra_enabled: true,
+  print_weekend_color: '#f0f0f0',
+  print_weekend_enabled: true,
 })
 
 // Пользователи для выбора ролей согласования (список доступен всем авторизованным)
@@ -433,7 +454,7 @@ const isDirty = computed(() => {
     Number(form.print_font_table) !== Number(original.value.print_font_table ?? 13) ||
     Number(form.print_font_summary) !== Number(original.value.print_font_summary ?? 12) ||
     Number(form.print_width_summary_base) !== Number(original.value.print_width_summary_base ?? 35) ||
-    JSON.stringify(form.print_coef_summary || {}) !== JSON.stringify(original.value.print_coef_summary || {}) || form.print_zebra_color !== (original.value.print_zebra_color ?? '#a3a1a1') || Number(form.print_width_fio_coef) !== Number(original.value.print_width_fio_coef ?? 9) || Number(form.print_row_height_coef) !== Number(original.value.print_row_height_coef ?? 1) || Number(form.print_width_fio_coef) !== Number(original.value.print_width_fio_coef ?? 9) || Number(form.print_row_height_coef) !== Number(original.value.print_row_height_coef ?? 1)
+    JSON.stringify(form.print_coef_summary || {}) !== JSON.stringify(original.value.print_coef_summary || {}) || form.print_zebra_color !== (original.value.print_zebra_color ?? '#a3a1a1') || Number(form.print_width_fio_coef) !== Number(original.value.print_width_fio_coef ?? 9) || Number(form.print_row_height_coef) !== Number(original.value.print_row_height_coef ?? 1) || form.print_zebra_enabled !== (original.value.print_zebra_enabled ?? true) || form.print_weekend_color !== (original.value.print_weekend_color ?? '#f0f0f0') || form.print_weekend_enabled !== (original.value.print_weekend_enabled ?? true) || Number(form.print_width_fio_coef) !== Number(original.value.print_width_fio_coef ?? 9) || Number(form.print_row_height_coef) !== Number(original.value.print_row_height_coef ?? 1) || form.print_zebra_enabled !== (original.value.print_zebra_enabled ?? true) || form.print_weekend_color !== (original.value.print_weekend_color ?? '#f0f0f0') || form.print_weekend_enabled !== (original.value.print_weekend_enabled ?? true)
   )
 })
 
@@ -456,8 +477,14 @@ async function load() {
     form.print_zebra_color = data.print_zebra_color || '#a3a1a1'
     form.print_width_fio_coef = Number(data.print_width_fio_coef ?? 9)
     form.print_row_height_coef = Number(data.print_row_height_coef ?? 1)
+    form.print_zebra_enabled = data.print_zebra_enabled ?? true
+    form.print_weekend_color = data.print_weekend_color || '#f0f0f0'
+    form.print_weekend_enabled = data.print_weekend_enabled ?? true
     form.print_width_fio_coef = Number(data.print_width_fio_coef ?? 9)
     form.print_row_height_coef = Number(data.print_row_height_coef ?? 1)
+    form.print_zebra_enabled = data.print_zebra_enabled ?? true
+    form.print_weekend_color = data.print_weekend_color || '#f0f0f0'
+    form.print_weekend_enabled = data.print_weekend_enabled ?? true
     original.value = { ...data }
   } catch (e) {
     error.value = e.response?.data?.detail || 'Не удалось загрузить настройки'
@@ -494,8 +521,14 @@ async function save() {
       print_zebra_color: form.print_zebra_color || '#a3a1a1',
       print_width_fio_coef: Number(form.print_width_fio_coef) || 9,
       print_row_height_coef: Number(form.print_row_height_coef) || 1,
+      print_zebra_enabled: form.print_zebra_enabled ?? true,
+      print_weekend_color: form.print_weekend_color || '#f0f0f0',
+      print_weekend_enabled: form.print_weekend_enabled ?? true,
       print_width_fio_coef: Number(form.print_width_fio_coef) || 9,
       print_row_height_coef: Number(form.print_row_height_coef) || 1,
+      print_zebra_enabled: form.print_zebra_enabled ?? true,
+      print_weekend_color: form.print_weekend_color || '#f0f0f0',
+      print_weekend_enabled: form.print_weekend_enabled ?? true,
     })
     form.company_name = data.company_name
     form.director_position = data.director_position
@@ -511,8 +544,14 @@ async function save() {
     form.print_zebra_color = data.print_zebra_color || '#a3a1a1'
     form.print_width_fio_coef = Number(data.print_width_fio_coef ?? 9)
     form.print_row_height_coef = Number(data.print_row_height_coef ?? 1)
+    form.print_zebra_enabled = data.print_zebra_enabled ?? true
+    form.print_weekend_color = data.print_weekend_color || '#f0f0f0'
+    form.print_weekend_enabled = data.print_weekend_enabled ?? true
     form.print_width_fio_coef = Number(data.print_width_fio_coef ?? 9)
     form.print_row_height_coef = Number(data.print_row_height_coef ?? 1)
+    form.print_zebra_enabled = data.print_zebra_enabled ?? true
+    form.print_weekend_color = data.print_weekend_color || '#f0f0f0'
+    form.print_weekend_enabled = data.print_weekend_enabled ?? true
     original.value = { ...data }
     saved.value = true
   } catch (e) {
@@ -541,8 +580,14 @@ async function savePrintSettings() {
       print_zebra_color: form.print_zebra_color || '#a3a1a1',
       print_width_fio_coef: Number(form.print_width_fio_coef) || 9,
       print_row_height_coef: Number(form.print_row_height_coef) || 1,
+      print_zebra_enabled: form.print_zebra_enabled ?? true,
+      print_weekend_color: form.print_weekend_color || '#f0f0f0',
+      print_weekend_enabled: form.print_weekend_enabled ?? true,
       print_width_fio_coef: Number(form.print_width_fio_coef) || 9,
       print_row_height_coef: Number(form.print_row_height_coef) || 1,
+      print_zebra_enabled: form.print_zebra_enabled ?? true,
+      print_weekend_color: form.print_weekend_color || '#f0f0f0',
+      print_weekend_enabled: form.print_weekend_enabled ?? true,
     })
     form.print_font_fio = Number(data.print_font_fio ?? 17)
     form.print_font_table = Number(data.print_font_table ?? 13)
@@ -552,8 +597,14 @@ async function savePrintSettings() {
     form.print_zebra_color = data.print_zebra_color || '#a3a1a1'
     form.print_width_fio_coef = Number(data.print_width_fio_coef ?? 9)
     form.print_row_height_coef = Number(data.print_row_height_coef ?? 1)
+    form.print_zebra_enabled = data.print_zebra_enabled ?? true
+    form.print_weekend_color = data.print_weekend_color || '#f0f0f0'
+    form.print_weekend_enabled = data.print_weekend_enabled ?? true
     form.print_width_fio_coef = Number(data.print_width_fio_coef ?? 9)
     form.print_row_height_coef = Number(data.print_row_height_coef ?? 1)
+    form.print_zebra_enabled = data.print_zebra_enabled ?? true
+    form.print_weekend_color = data.print_weekend_color || '#f0f0f0'
+    form.print_weekend_enabled = data.print_weekend_enabled ?? true
     original.value = { ...data }
     saved.value = true
   } catch (e) {

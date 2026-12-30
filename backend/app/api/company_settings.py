@@ -31,6 +31,9 @@ class CompanySettingsBase(BaseModel):
     print_zebra_color: str = "#a3a1a1"
     print_width_fio_coef: float = 9.0
     print_row_height_coef: float = 1.0
+    print_zebra_enabled: bool = True
+    print_weekend_color: str = "#f0f0f0"
+    print_weekend_enabled: bool = True
 
     @field_validator("company_name", "director_name", "director_position")
     @classmethod
@@ -152,6 +155,9 @@ def update_company_settings(payload: CompanySettingsUpdate,
     settings.print_zebra_color = payload.print_zebra_color
     settings.print_width_fio_coef = payload.print_width_fio_coef
     settings.print_row_height_coef = payload.print_row_height_coef
+    settings.print_zebra_enabled = payload.print_zebra_enabled
+    settings.print_weekend_color = payload.print_weekend_color
+    settings.print_weekend_enabled = payload.print_weekend_enabled
     db.commit()
     db.refresh(settings)
     return _settings_out(settings)
