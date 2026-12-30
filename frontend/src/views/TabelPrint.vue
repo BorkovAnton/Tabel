@@ -18,7 +18,7 @@
     </div>
 
     <!-- Таблица -->
-    <table class="t13-table" :style="{ '--zebra-color': printSettings.zebra_color, '--fio-font': printSettings.font_fio + 'px', '--table-font': printSettings.font_table + 'px', '--summary-font': printSettings.font_summary + 'px' }">
+    <table class="t13-table" :style="{ '--zebra-color': printSettings.zebra_color, '--fio-font': printSettings.font_fio + 'px', '--table-font': printSettings.font_table + 'px', '--summary-font': printSettings.font_summary + 'px', '--zebra-enabled': printSettings.zebra_enabled ? '1' : '0', '--weekend-color': printSettings.weekend_color, '--weekend-enabled': printSettings.weekend_enabled ? '1' : '0' }">
       <colgroup>
         <col style="width: 30px" />
         <col :style="{ width: printSettings.font_fio * printSettings.width_fio_coef + 'px' }" />
@@ -184,6 +184,9 @@ const printSettings = ref({
   coef_summary: {},
   width_fio_coef: 9,
   row_height_coef: 1,
+  zebra_enabled: true,
+  weekend_color: '#f0f0f0',
+  weekend_enabled: true,
 })
 const companyName = computed(() => settings.value.company_name || 'ООО "ПОЛСПО"')
 const directorName = computed(() => settings.value.director_name || 'Д.Г. Щербицкий')
@@ -428,6 +431,9 @@ async function loadTabel() {
       zebra_color: data.print_zebra_color || '#a3a1a1',
       width_fio_coef: Number(data.print_width_fio_coef ?? 9),
       row_height_coef: Number(data.print_row_height_coef ?? 1),
+      zebra_enabled: data.print_zebra_enabled ?? true,
+      weekend_color: data.print_weekend_color || '#f0f0f0',
+      weekend_enabled: data.print_weekend_enabled ?? true,
       width_summary_base: Number(data.print_width_summary_base ?? 35),
       coef_summary: data.print_coef_summary || {},
     }
@@ -639,6 +645,23 @@ async function openPrintWindow() {
       box-sizing: border-box;
     }
   }
+
+
+.t13-table tbody tr:nth-child(even) td:where(:not(:has(~ td))) {
+  /* placeholder */
+}
+
+/* Отключение зебры */
+.t13-table[style*="--zebra-enabled: 0"] tbody tr:nth-child(even) td {
+  background-color: #ffffff !important;
+}
+
+
+/* Отключение подсветки выходных */
+.t13-table[style*="--weekend-enabled: 0"] tbody tr td.cell-weekend.cell-weekend.cell-weekend,
+.t13-table[style*="--weekend-enabled: 0"] tbody tr td.cell-holiday.cell-holiday.cell-holiday {
+  background-color: #ffffff !important;
+}
 </style>`
   const html = node.cloneNode(true)
   const noPrintEls = html.querySelectorAll('.no-print')
@@ -892,12 +915,12 @@ function getDefaultCoef(key) {
 }
 
 /* Подсветка: выходные — серый, праздники — жёлтый */
-.cell-weekend {
-  background-color: #f0f0f0;
+.t13-table tbody tr td.cell-weekend.cell-weekend.cell-weekend {
+  background-color: var(--weekend-color, #f0f0f0) !important;
 }
 
-.cell-holiday {
-  background-color: #fff3cd;
+.t13-table tbody tr td.cell-holiday.cell-holiday.cell-holiday {
+  background-color: #fff3cd !important;
 }
 
 /* Выходные и праздники — такой же компактный крупный шрифт */
@@ -1214,11 +1237,28 @@ function getDefaultCoef(key) {
   background-color: #f0f0f0 !important;
 }*/
 
-.t13-table tbody tr:nth-child(even) td.cell-holiday {
+.t13-table tbody tr:nth-child(even) td.t13-table tbody tr td.cell-holiday {
   background-color: #fff3cd !important;
 }
 
 
 
 
+
+
+.t13-table tbody tr:nth-child(even) td:where(:not(:has(~ td))) {
+  /* placeholder */
+}
+
+/* Отключение зебры */
+.t13-table[style*="--zebra-enabled: 0"] tbody tr:nth-child(even) td {
+  background-color: #ffffff !important;
+}
+
+
+/* Отключение подсветки выходных */
+.t13-table[style*="--weekend-enabled: 0"] tbody tr td.cell-weekend,
+.t13-table[style*="--weekend-enabled: 0"] tbody tr td.cell-holiday {
+  background-color: #ffffff !important;
+}
 </style>
